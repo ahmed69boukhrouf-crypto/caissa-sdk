@@ -1,0 +1,51 @@
+name: Publish caissa-2048 to npm
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run only (verify tarball without publishing)"
+        required: false
+        type: boolean
+        default: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout public SDK
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Build zero-dep caissa4096_siv.wasm
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq clang lld
+          mkdir -p wasm_stubs
+          printf '#pragma once\n#include <stddef.h>\nvoid *memcpy(void *, const void *, size_t);\nvoid *memset(void *, int, size_t);\n' > wasm_stubs/string.h
+          clang --target=wasm32 -O3 -nostdlib \
+            -Wl,--no-entry -Wl,--export-dynamic \
+            -Wl,-z,stack-size=65536 -Wl,--initial-memory=1048576 \
+            -Iwasm_stubs -I. caissa4096_wasm.c -o caissa4096_siv.wasm
+          node caissa4096_wasm.mjs
+
+      - name: Stage clean npm package
+        run: |
+          mkdir -p npm_pkg
+          cp package.json caissa2048.mjs caissa4096_wasm.mjs caissa4096_siv.wasm README.md LICENSE npm_pkg/
+          node npm_pkg/caissa2048.mjs
+
+      - name: Publish to npm
+        working-directory: npm_pkg
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            npm publish --access public --dry-run
+          else
+            npm publish --access public
+          fi
