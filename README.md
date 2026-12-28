@@ -39,7 +39,7 @@ Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zer
 | **C99 AVX2 + OpenMP Speed** | 4 vCPU &amp; Xeon 6973P-C (128/256 MB) | **`1,631.3 MB/s`** (4 vCPU, 8r) • **`886.7 MB/s`** 1-core (vs `506.7` OpenSSL SHA3-256) | **VERIFIED** |
 | **Nonce-Misuse-Resistant SIV (No AES-NI)** | `AMD EPYC 9V45` (64 MB, 1-core, [run 52349042006](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/52349042006)) | **`358.5 MB/s` (8r) • `268.8 MB/s` (12r)** vs `145.3 MB/s` OpenSSL AES-256-GCM-SIV (**`2.47×` / `1.85×` faster**) | **PASS** |
 | **SIMD Equivalence & Wycheproof SIV** | `AVX-512`, `AVX2`, `ARM64 NEON` ([run 52364641217](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/52364641217)) | **Bit-for-bit `== Scalar` (66 edge cases incl. `UINT64_MAX`) • `256/256` tag bit-flips rejected** | **PASS** |
-| **WebAssembly (`wasm32 -nostdlib`)** | Browser & Node.js (Hash + AEAD + SIV) | **`15,830 bytes` raw (`7,453 B` zipped), zero imports**, SIV round-trip + tamper check | **PASS** |
+| **WebAssembly (`wasm32 -nostdlib`)** | Browser & Node.js (Hash + AEAD + SIV) | **`19,047 bytes` (18.6 KB, includes 4-lane Merkle-Sponge), zero imports**, SIV round-trip + tamper check | **PASS** |
 | **All-in-One Footprint (`gcc -Os`)** | `caissa4096_aead.h` (AEAD+SIV+Hash) | **`3,548 bytes` (3.5 KB)** `.text` (`0` `.data`, `0` `.bss`) | **PASS** |
 | **Valgrind Secret-Taint CT** | `VALGRIND_MAKE_MEM_UNDEFINED` on keys | **0 errors from 0 contexts** (0 secret-dependent branches/indices) | **PASS** |
 | **Google OSS-Fuzz (`libFuzzer`)** | `ASan + UBSan` (up to 8 KB hostile inputs) | **147,369 executions (`4,753/s`), 0 crashes, 0 UB** | **PASS** |
