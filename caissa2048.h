@@ -119,6 +119,21 @@ void caissa2048_permute(uint32_t s[64], int rounds) {
     }
 }
 
+static void caissa2048_zeroize(void *ptr, size_t len) {
+    volatile uint8_t *p = (volatile uint8_t *)ptr;
+    while (len--) *p++ = 0;
+}
+
+static inline uint32_t caissa_load_le32(const uint8_t *p) {
+    return ((uint32_t)p[0])       | ((uint32_t)p[1] << 8)  |
+           ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+
+static inline void caissa_store_le32(uint8_t *p, uint32_t v) {
+    p[0] = (uint8_t)(v);       p[1] = (uint8_t)(v >> 8);
+    p[2] = (uint8_t)(v >> 16); p[3] = (uint8_t)(v >> 24);
+}
+
 void caissa2048_hash(const uint8_t *data, size_t len, uint8_t *out, size_t out_len) {
     uint32_t state[64];
     memset(state, 0, sizeof(state));
@@ -126,10 +141,9 @@ void caissa2048_hash(const uint8_t *data, size_t len, uint8_t *out, size_t out_l
     state[33] = (uint32_t)out_len;
     state[63] = 0x48415348u;
 
-    uint8_t *sb = (uint8_t *)state;
     size_t off = 0;
     while (len - off >= CAISSA_RATE_BYTES) {
-        for (size_t i = 0; i < CAISSA_RATE_BYTES; i++) sb[i] ^= data[off + i];
+        for (size_t i = 0; i < 32; i++) state[i] ^= caissa_load_le32(data + off + i * 4);
         caissa2048_permute(state, CAISSA_DEFAULT_ROUNDS);
         off += CAISSA_RATE_BYTES;
     }
@@ -140,16 +154,21 @@ void caissa2048_hash(const uint8_t *data, size_t len, uint8_t *out, size_t out_l
     if (rem > 0) memcpy(last, data + off, rem);
     last[rem] ^= 0x06u;
     last[CAISSA_RATE_BYTES - 1] ^= 0x80u;
-    for (size_t i = 0; i < CAISSA_RATE_BYTES; i++) sb[i] ^= last[i];
+    for (size_t i = 0; i < 32; i++) state[i] ^= caissa_load_le32(last + i * 4);
     caissa2048_permute(state, CAISSA_DEFAULT_ROUNDS);
 
     size_t out_off = 0;
     while (out_off < out_len) {
+        uint8_t block[CAISSA_RATE_BYTES];
+        for (size_t i = 0; i < 32; i++) caissa_store_le32(block + i * 4, state[i]);
         size_t take = (out_len - out_off < CAISSA_RATE_BYTES) ? (out_len - out_off) : CAISSA_RATE_BYTES;
-        memcpy(out + out_off, sb, take);
+        memcpy(out + out_off, block, take);
+        caissa2048_zeroize(block, sizeof(block));
         out_off += take;
         if (out_off < out_len) caissa2048_permute(state, CAISSA_DEFAULT_ROUNDS);
     }
+    caissa2048_zeroize(last, sizeof(last));
+    caissa2048_zeroize(state, sizeof(state));
 }
 
 void caissa2048_keystream_block(const uint32_t key[8], const uint32_t nonce[4], uint64_t counter, uint8_t out256[256]) {
@@ -163,8 +182,9 @@ void caissa2048_keystream_block(const uint32_t key[8], const uint32_t nonce[4], 
 
     memcpy(s, init, sizeof(s));
     caissa2048_permute(s, CAISSA_DEFAULT_ROUNDS);
-    uint32_t *dst = (uint32_t *)out256;
-    for (int i = 0; i < 64; i++) dst[i] = s[i] + init[i];
+    for (int i = 0; i < 64; i++) caissa_store_le32(out256 + i * 4, s[i] + init[i]);
+    caissa2048_zeroize(s, sizeof(s));
+    caissa2048_zeroize(init, sizeof(init));
 }
 
 #endif /* CAISSA2048_IMPLEMENTATION */
