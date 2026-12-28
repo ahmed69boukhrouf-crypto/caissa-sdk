@@ -23,11 +23,13 @@ jobs:
 
       - name: Build zero-dependency caissa4096_siv.wasm
         run: |
+          mkdir -p wasm_stubs
+          printf '#pragma once\n#include <stddef.h>\nvoid *memcpy(void *, const void *, size_t);\nvoid *memset(void *, int, size_t);\n' > wasm_stubs/string.h
           clang --target=wasm32 -O3 -nostdlib \
             -Wl,--no-entry -Wl,--export-dynamic \
             -Wl,-z,stack-size=65536 \
             -Wl,--initial-memory=1048576 \
-            -I. caissa4096_wasm.c -o caissa4096_siv.wasm
+            -Iwasm_stubs -I. caissa4096_wasm.c -o caissa4096_siv.wasm
           ls -lh caissa4096_siv.wasm
           wc -c caissa4096_siv.wasm
 
