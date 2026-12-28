@@ -1,0 +1,40 @@
+name: Publish caissa-2048 to PyPI
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run only (build & verify wheel/sdist without uploading)"
+        required: false
+        type: boolean
+        default: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout public SDK
+        uses: actions/checkout@v7
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify Python binding vs Zenodo KATs
+        run: python3 caissa2048.py
+
+      - name: Stage & build clean PyPI package
+        run: |
+          mkdir -p pypi_pkg
+          cp pyproject.toml caissa2048.py README.md LICENSE pypi_pkg/
+          python3 -m pip install -q --upgrade build twine
+          python3 -m build pypi_pkg
+          python3 -m twine check pypi_pkg/dist/*
+
+      - name: Publish to PyPI
+        if: inputs.dry_run == false
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
+        run: python3 -m twine upload pypi_pkg/dist/*
