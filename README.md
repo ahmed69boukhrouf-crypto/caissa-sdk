@@ -11,6 +11,8 @@ Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zer
 [![PractRand](https://img.shields.io/badge/PractRand%20v0.95-256%20GB%20%2F%200%20Anomalies-brightgreen)](#verified-benchmarks--security-audits)
 [![Z3 SMT](https://img.shields.io/badge/Microsoft%20Z3%20SMT-5%2F5%20PROVEN%20UNSAT-brightgreen)](#verified-benchmarks--security-audits)
 [![Valgrind CT](https://img.shields.io/badge/Valgrind%20Secret--Taint-0%20Errors-brightgreen)](#verified-benchmarks--security-audits)
+[![npm](https://img.shields.io/npm/v/caissa-2048?label=npm&color=cb3837)](https://www.npmjs.com/package/caissa-2048)
+[![crates.io](https://img.shields.io/crates/v/caissa-2048?label=crates.io&color=dea584)](https://crates.io/crates/caissa-2048)
 [![License](https://img.shields.io/badge/License-AGPLv3%20%2F%20Commercial-orange)](LICENSE)
 
 - **Official Whitepaper (Zenodo DOI):** https://doi.org/10.5281/zenodo.25724626
@@ -46,6 +48,12 @@ Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zer
 | **Cross-Language KAT Match** | C99, C#, Rust, Python 3, JavaScript | **100% bit-for-bit identical to Zenodo DOI KATs** | **PASS** |
 
 ---
+
+### Install via Official Registries (Live)
+```bash
+npm install caissa-2048    # Zero-dep JS + 19 KB CAISSA-4096 SIV WASM
+cargo install caissa-2048  # Rust no_std reference CLI & KAT verifier
+```
 
 ## Quick Start (Verify Zenodo KATs in 5 Seconds)
 
