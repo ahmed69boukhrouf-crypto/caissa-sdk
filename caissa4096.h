@@ -264,6 +264,7 @@ static void caissa4096_xor_parallel(uint8_t *buf, size_t len, const uint64_t key
                 __m256i k = _mm256_loadu_si256((const __m256i *)(ks + i));
                 _mm256_storeu_si256((__m256i *)(p + i), _mm256_xor_si256(d, k));
             }
+            caissa_zeroize(ks, sizeof(ks));
         }
     } else {
         uint8_t ks[2048];
@@ -276,6 +277,7 @@ static void caissa4096_xor_parallel(uint8_t *buf, size_t len, const uint64_t key
                 _mm256_storeu_si256((__m256i *)(p + i), _mm256_xor_si256(d, k));
             }
         }
+        caissa_zeroize(ks, sizeof(ks));
     }
 #else
     (void)use_openmp;
