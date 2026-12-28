@@ -31,7 +31,8 @@ Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zer
 | **PractRand v0.95** | `CAISSA-4096` (8r) & `CAISSA-2048` | **256 GB ($2^{38}$ B), 369 tests, 0 anomalies** (`1224s`) | **PASS** |
 | **Microsoft Z3 SMT Proofs** | `QF_BV` formal bit-vector solver | **5 / 5 theorems UNSAT** (bijectivity on $2^{256}$ & anti-slide) | **PROVEN** |
 | **C99 AEAD + SIV (`caissa4096_aead.h`)** | Valgrind Secret-Taint CT + ASan + UBSan | **0 errors from 0 contexts** • stack-zeroized • endian-safe | **0 ERRORS** |
-| **C99 AVX2 + OpenMP Speed** | 256 MB buffer (4 vCPU x86-64) | **`627.4 MB/s`** (1-core) • **`1,631.3 MB/s`** (8r) • **`1,073.5 MB/s`** (12r) | **VERIFIED** |
+| **C99 AVX2 + OpenMP Speed** | 4 vCPU &amp; Xeon 6973P-C (128/256 MB) | **`1,631.3 MB/s`** (4 vCPU, 8r) • **`886.7 MB/s`** 1-core (vs `506.7` OpenSSL SHA3-256) | **VERIFIED** |
+| **All-in-One Footprint (`gcc -Os`)** | `caissa4096_aead.h` (AEAD+SIV+Hash) | **`3,548 bytes` (3.5 KB)** `.text` (`0` `.data`, `0` `.bss`) | **PASS** |
 | **Valgrind Secret-Taint CT** | `VALGRIND_MAKE_MEM_UNDEFINED` on keys | **0 errors from 0 contexts** (0 secret-dependent branches/indices) | **PASS** |
 | **Google OSS-Fuzz (`libFuzzer`)** | `ASan + UBSan` (up to 8 KB hostile inputs) | **147,369 executions (`4,753/s`), 0 crashes, 0 UB** | **PASS** |
 | **Wycheproof Edge-Case Suite** | Counter wraparound, all-0/FF keys, 2,000 diff trials | **0 mismatches (`AVX2 == Scalar`)** | **PASS** |
