@@ -179,20 +179,8 @@ static inline void pawn_chi64_avx2(__m256i *s, int rb, int rot) {
     s[i7] = _mm256_xor_si256(b2, _mm256_andnot_si256(b0, b1));
 }
 
-/* 4 boards (2048 bytes) simultaneously in AVX2 + In-Register 4x4 64-bit SIMD Transpose */
-static void caissa4096_block4x_avx2(const uint64_t key4[4], const uint64_t nonce2[2], uint64_t start_ctr, uint8_t *out2048, int rounds) {
-    __m256i init[64], s[64];
-    for (int i = 0; i < 64; i++)
-        init[i] = _mm256_set1_epi64x((long long)(CAISSA4096_RC[i % 48] ^ key4[i & 3]));
-    init[48] = _mm256_xor_si256(init[48], _mm256_set1_epi64x((long long)nonce2[0]));
-    init[49] = _mm256_xor_si256(init[49], _mm256_set1_epi64x((long long)nonce2[1]));
-    init[52] = _mm256_xor_si256(init[52], _mm256_set_epi64x(
-        (long long)(start_ctr + 3), (long long)(start_ctr + 2),
-        (long long)(start_ctr + 1), (long long)(start_ctr + 0)));
-    init[63] = _mm256_xor_si256(init[63], _mm256_set1_epi64x((long long)0xCA155A4096ULL));
-
-    for (int i = 0; i < 64; i++) s[i] = init[i];
-
+/* Reusable 4-lane AVX2 permutation over 4 independent 4096-bit states */
+static inline void caissa4096_permute4x_avx2(__m256i s[64], int rounds) {
     for (int r = 0; r < rounds; r++) {
         for (int row = 0; row < 8; row++) {
             int b = row << 3;
@@ -222,6 +210,22 @@ static void caissa4096_block4x_avx2(const uint64_t key4[4], const uint64_t nonce
         int idx = (r * 7) & 63;
         s[idx] = _mm256_xor_si256(s[idx], _mm256_set1_epi64x((long long)CAISSA4096_RC[(r * 3 + 1) % 48]));
     }
+}
+
+/* 4 boards (2048 bytes) simultaneously in AVX2 + In-Register 4x4 64-bit SIMD Transpose */
+static void caissa4096_block4x_avx2(const uint64_t key4[4], const uint64_t nonce2[2], uint64_t start_ctr, uint8_t *out2048, int rounds) {
+    __m256i init[64], s[64];
+    for (int i = 0; i < 64; i++)
+        init[i] = _mm256_set1_epi64x((long long)(CAISSA4096_RC[i % 48] ^ key4[i & 3]));
+    init[48] = _mm256_xor_si256(init[48], _mm256_set1_epi64x((long long)nonce2[0]));
+    init[49] = _mm256_xor_si256(init[49], _mm256_set1_epi64x((long long)nonce2[1]));
+    init[52] = _mm256_xor_si256(init[52], _mm256_set_epi64x(
+        (long long)(start_ctr + 3), (long long)(start_ctr + 2),
+        (long long)(start_ctr + 1), (long long)(start_ctr + 0)));
+    init[63] = _mm256_xor_si256(init[63], _mm256_set1_epi64x((long long)0xCA155A4096ULL));
+
+    for (int i = 0; i < 64; i++) s[i] = init[i];
+    caissa4096_permute4x_avx2(s, rounds);
 
     /* Davies-Meyer feed-forward + In-Register 4x4 64-bit SIMD Transpose */
     for (int g = 0; g < 64; g += 4) {
