@@ -4,7 +4,7 @@
 Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zero Borrowed Constants
 
 [![CI](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/verify.yml/badge.svg)](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/verify.yml)
-[![DOI](https://img.shields.io/badge/Zenodo%20DOI-10.5281%2Fzenodo.25717215-blue)](https://doi.org/10.5281/zenodo.25717215)
+[![DOI](https://img.shields.io/badge/Zenodo%20DOI-10.5281%2Fzenodo.25724626-blue)](https://doi.org/10.5281/zenodo.25724626)
 [![Throughput](https://img.shields.io/badge/C99%20AVX2-1%2C631.3%20MB%2Fs-brightgreen)](#verified-benchmarks--security-audits)
 [![TestU01 BigCrush](https://img.shields.io/badge/TestU01%20BigCrush-160%2F160%20PASSED-brightgreen)](#verified-benchmarks--security-audits)
 [![TestU01 Crush](https://img.shields.io/badge/TestU01%20Crush-144%2F144%20PASSED-brightgreen)](#verified-benchmarks--security-audits)
@@ -13,9 +13,11 @@ Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zer
 [![Valgrind CT](https://img.shields.io/badge/Valgrind%20Secret--Taint-0%20Errors-brightgreen)](#verified-benchmarks--security-audits)
 [![License](https://img.shields.io/badge/License-AGPLv3%20%2F%20Commercial-orange)](LICENSE)
 
-- **Official Whitepaper (Zenodo DOI):** https://doi.org/10.5281/zenodo.25717215
+- **Official Whitepaper (Zenodo DOI):** https://doi.org/10.5281/zenodo.25724626
 - **Live Interactive Browser Sandbox & KAT Verifier:** https://ahmed69boukhrouf-crypto.github.io/caissa-2048/
 - **Product Hunt:** https://www.producthunt.com/products/caissa-2048
+- **Enterprise Data Room & Due Diligence:** [DATA_ROOM.md](DATA_ROOM.md)
+- **Open Reduced-Round Cryptanalysis Challenge:** [CRYPTANALYSIS_CHALLENGE.md](CRYPTANALYSIS_CHALLENGE.md)
 - **Commercial Licensing / IP Acquisition (NDA):** `ahmed69boukhrouf@gmail.com`
 
 ---
@@ -32,6 +34,8 @@ Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zer
 | **Microsoft Z3 SMT Proofs** | `QF_BV` formal bit-vector solver | **5 / 5 theorems UNSAT** (bijectivity on $2^{256}$ & anti-slide) | **PROVEN** |
 | **C99 AEAD + SIV (`caissa4096_aead.h`)** | Valgrind Secret-Taint CT + ASan + UBSan | **0 errors from 0 contexts** • stack-zeroized • endian-safe | **0 ERRORS** |
 | **C99 AVX2 + OpenMP Speed** | 4 vCPU &amp; Xeon 6973P-C (128/256 MB) | **`1,631.3 MB/s`** (4 vCPU, 8r) • **`886.7 MB/s`** 1-core (vs `506.7` OpenSSL SHA3-256) | **VERIFIED** |
+| **Nonce-Misuse-Resistant SIV (No AES-NI)** | `AMD EPYC 9V45` (64 MB, 1-core, [run 52349042006](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/52349042006)) | **`358.5 MB/s` (8r) • `268.8 MB/s` (12r)** vs `145.3 MB/s` OpenSSL AES-256-GCM-SIV (**`2.47×` / `1.85×` faster**) | **PASS** |
+| **WebAssembly (`wasm32 -nostdlib`)** | Browser & Node.js (Hash + AEAD + SIV) | **`15,830 bytes` raw (`7,453 B` zipped), zero imports**, SIV round-trip + tamper check | **PASS** |
 | **All-in-One Footprint (`gcc -Os`)** | `caissa4096_aead.h` (AEAD+SIV+Hash) | **`3,548 bytes` (3.5 KB)** `.text` (`0` `.data`, `0` `.bss`) | **PASS** |
 | **Valgrind Secret-Taint CT** | `VALGRIND_MAKE_MEM_UNDEFINED` on keys | **0 errors from 0 contexts** (0 secret-dependent branches/indices) | **PASS** |
 | **Google OSS-Fuzz (`libFuzzer`)** | `ASan + UBSan` (up to 8 KB hostile inputs) | **147,369 executions (`4,753/s`), 0 crashes, 0 UB** | **PASS** |
