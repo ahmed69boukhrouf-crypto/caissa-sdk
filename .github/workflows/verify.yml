@@ -1,0 +1,40 @@
+name: CAISSA SDK Public CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  verify-sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify C99 KATs (-Wall -Wextra -Werror)
+        run: |
+          gcc -O3 -std=c99 -Wall -Wextra -Werror test_caissa.c -o test_caissa
+          ./test_caissa | grep -q "0498DF4B2701D276F3AA01450250A19691D537C1E553064FE8697F80E12A43A0"
+
+      - name: Verify Reduced-Round Challenge Harness (2, 3, 4, 5 rounds)
+        run: |
+          gcc -O3 -std=gnu99 -mavx2 challenge_reduced_rounds.c -o challenge
+          ./challenge
+
+      - name: Measure Standalone All-in-One Binary Footprint (AEAD + SIV + Hash)
+        run: |
+          printf '#include "caissa4096_aead.h"\n#include <stdio.h>\nint main(void){uint8_t k[32]={0},n[16]={0},t[32],b[64]={0};caissa4096_siv_encrypt(k,n,0,0,b,64,n,t);printf("ok\\n");return 0;}\n' > min_siv.c
+          gcc -Os -std=gnu99 -mavx2 -c min_siv.c -o min_siv.o
+          size min_siv.o
+          gcc -Os -std=gnu99 -mavx2 -ffunction-sections -fdata-sections -Wl,--gc-sections min_siv.c -o min_siv
+          ls -lh min_siv
+
+      - name: Verify Python 3, Node.js, and Rust Bindings vs Zenodo KATs
+        run: |
+          python3 caissa2048.py
+          node caissa2048.mjs
+          rustc -O caissa2048.rs -o test_rs && ./test_rs
+          echo "[PASS] ALL PUBLIC SDK CHECKS GREEN!"
