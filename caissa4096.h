@@ -216,7 +216,7 @@ static inline void caissa4096_permute4x_avx2(__m256i s[64], int rounds) {
 }
 
 /* 4 boards (2048 bytes) simultaneously in AVX2 + In-Register 4x4 64-bit SIMD Transpose */
-static void caissa4096_block4x_avx2(const uint64_t key4[4], const uint64_t nonce2[2], uint64_t start_ctr, uint8_t *out2048, int rounds) {
+static inline void caissa4096_block4x_avx2(const uint64_t key4[4], const uint64_t nonce2[2], uint64_t start_ctr, uint8_t *out2048, int rounds) {
     __m256i init[64], s[64];
     for (int i = 0; i < 64; i++)
         init[i] = _mm256_set1_epi64x((long long)(CAISSA4096_RC[i % 48] ^ key4[i & 3]));
