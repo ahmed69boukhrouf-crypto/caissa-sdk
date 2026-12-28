@@ -86,6 +86,10 @@ int main(void) {
     caissa4096_siv_encrypt(key, nonce, aad, sizeof(aad) - 1, buf, sz, syn, tag32);
     double c_siv = 64.0 / (now_sec() - t0);
 
+    t0 = now_sec();
+    caissa4096_siv_encrypt_r(key, nonce, aad, sizeof(aad) - 1, buf, sz, syn, tag32, CAISSA4096_FAST_ROUNDS);
+    double c_siv8 = 64.0 / (now_sec() - t0);
+
     double o_sha3 = bench_evp_hash(EVP_sha3_256(), buf, sz);
     double o_gcm = bench_evp_aead("AES-256-GCM", key, nonce, aad, sizeof(aad) - 1, buf, sz, 12);
     double o_gcm_siv = bench_evp_aead("AES-256-GCM-SIV", key, nonce, aad, sizeof(aad) - 1, buf, sz, 12);
@@ -94,6 +98,7 @@ int main(void) {
     printf("RESULT|CAISSA-4096 Hash (12r, 1-core)|%.1f MB/s\n", c_hash);
     printf("RESULT|CAISSA-4096 AEAD (12r, 1-core)|%.1f MB/s\n", c_aead);
     printf("RESULT|CAISSA-4096 SIV (12r, 1-core, NMR)|%.1f MB/s\n", c_siv);
+    printf("RESULT|CAISSA-4096 SIV (8r fast, 1-core, NMR)|%.1f MB/s\n", c_siv8);
     printf("RESULT|OpenSSL SHA3-256 (1-core)|%.1f MB/s\n", o_sha3);
     if (o_gcm > 0) printf("RESULT|OpenSSL AES-256-GCM (1-core)|%.1f MB/s\n", o_gcm);
     if (o_gcm_siv > 0) printf("RESULT|OpenSSL AES-256-GCM-SIV (1-core, NMR)|%.1f MB/s\n", o_gcm_siv);
