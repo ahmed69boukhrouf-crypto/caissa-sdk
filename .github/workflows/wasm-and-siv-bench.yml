@@ -1,0 +1,71 @@
+name: WASM Build & SIV / ARM64 / No-AES-NI Benchmark
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "caissa4096.h"
+      - "caissa4096_aead.h"
+      - "caissa4096_wasm.c"
+      - "caissa4096_wasm.mjs"
+      - "bench_siv_and_portable.c"
+      - ".github/workflows/wasm-and-siv-bench.yml"
+
+jobs:
+  wasm-build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout public SDK
+        uses: actions/checkout@v7
+
+      - name: Install Clang + LLD for wasm32
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq clang lld
+
+      - name: Build zero-dependency caissa4096_siv.wasm
+        run: |
+          clang --target=wasm32 -O3 -nostdlib \
+            -Wl,--no-entry -Wl,--export-dynamic \
+            -Wl,-z,stack-size=65536 \
+            -Wl,--initial-memory=1048576 \
+            -I. caissa4096_wasm.c -o caissa4096_siv.wasm
+          ls -lh caissa4096_siv.wasm
+          wc -c caissa4096_siv.wasm
+
+      - name: Verify & Benchmark WASM in Node.js (zero deps)
+        run: node caissa4096_wasm.mjs
+
+      - name: Upload caissa4096_siv.wasm artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: caissa4096-wasm
+          path: |
+            caissa4096_siv.wasm
+            caissa4096_wasm.mjs
+
+  bench-siv-matrix:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout public SDK
+        uses: actions/checkout@v7
+
+      - name: Install OpenSSL dev
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq gcc libssl-dev
+
+      - name: Compile SIV & Portable Benchmark
+        run: |
+          uname -m
+          lscpu | grep -E "Model name|CPU\(s\):" | head -n 2 || true
+          gcc -O3 -std=gnu99 -march=native -I. bench_siv_and_portable.c -lcrypto -o bench_siv
+
+      - name: Run Native Benchmark (HW defaults)
+        run: ./bench_siv
+
+      - name: Run Software-Only Benchmark (No AES-NI on x86-64)
+        if: runner.arch == 'X64'
+        run: |
+          echo "--- Re-running with OPENSSL_ia32cap=~0x200000000000000 (AES-NI disabled) ---"
+          OPENSSL_ia32cap='~0x200000000000000' ./bench_siv
