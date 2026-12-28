@@ -22,7 +22,9 @@ jobs:
           pip3 install -q z3-solver
 
       - name: 1. Microsoft Z3 Formal SMT Proofs (5/5 UNSAT)
-        run: python3 z3_proof.py
+        run: |
+          python3 z3_proof.py
+          python3 sat_active_bounds.py
 
       - name: 2. Valgrind Secret-Taint Constant-Time Proof (Core + AEAD + SIV)
         run: |
