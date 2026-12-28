@@ -1,0 +1,14 @@
+[package]
+name = "caissa-2048"
+version = "2.1.0"
+edition = "2021"
+description = "CAISSA-2048 Pure v2.1 — zero-dependency 2048-bit toroidal ARX-Chi permutation & sponge hash (DOI: 10.5281/zenodo.25717215)"
+license = "AGPL-3.0-only"
+repository = "https://github.com/ahmed69boukhrouf-crypto/caissa-sdk"
+homepage = "https://ahmed69boukhrouf-crypto.github.io/caissa-2048/"
+keywords = ["cryptography", "arx", "sponge", "hash", "constant-time"]
+categories = ["cryptography", "no-std"]
+
+[[bin]]
+name = "caissa2048-kat"
+path = "caissa2048.rs"
