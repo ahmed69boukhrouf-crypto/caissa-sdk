@@ -49,5 +49,17 @@ int main(void) {
         fprintf(stderr, "[FAIL] SIV round-trip failed!\n"); return 1;
     }
     printf("[PASS] Pure CAISSA-4096 SIV Nonce-Misuse Resistance under Valgrind CT\n");
+
+    /* 4. Large multi-stripe 4-lane AVX2 Merkle-Sponge SIV test (5000 bytes > 4*1024B) */
+    uint8_t big[5000], big_orig[5000];
+    for (int i = 0; i < 5000; i++) big[i] = big_orig[i] = (uint8_t)((i * 37) ^ 0x5A);
+    caissa4096_siv_encrypt(key, nonce, (const uint8_t *)"BIG-AAD", 7, big, sizeof(big), syn1, tag1);
+    int ok_big = caissa4096_siv_decrypt(key, syn1, (const uint8_t *)"BIG-AAD", 7, big, sizeof(big), tag1);
+    VALGRIND_MAKE_MEM_DEFINED(&ok_big, sizeof(ok_big));
+    VALGRIND_MAKE_MEM_DEFINED(big, sizeof(big));
+    if (!ok_big || memcmp(big, big_orig, sizeof(big)) != 0) {
+        fprintf(stderr, "[FAIL] 5000B 4-lane AVX2 Merkle-Sponge SIV round-trip failed!\n"); return 1;
+    }
+    printf("[PASS] 5000B 4-Lane AVX2 Merkle-Sponge SIV under Valgrind Secret-Taint CT\n");
     return 0;
 }
