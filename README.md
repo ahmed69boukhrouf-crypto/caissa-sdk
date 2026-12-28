@@ -20,7 +20,7 @@ Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zer
 - **Product Hunt:** https://www.producthunt.com/products/caissa-2048
 - **Enterprise Data Room & Due Diligence:** [DATA_ROOM.md](DATA_ROOM.md)
 - **Open Reduced-Round Cryptanalysis Challenge:** [CRYPTANALYSIS_CHALLENGE.md](CRYPTANALYSIS_CHALLENGE.md)
-- **Commercial Pricing Tiers:** [PRICING.md](PRICING.md) (Indie `\` / Startup `\` / Enterprise NDA)
+- **Commercial Pricing Tiers:** [PRICING.md](PRICING.md) (Indie `$99` / Startup `$499/yr` / Enterprise NDA)
 - **Commercial Licensing / IP Acquisition (NDA):** `ahmed69boukhrouf@gmail.com`
 
 ---
