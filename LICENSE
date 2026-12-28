@@ -1,0 +1,24 @@
+# CAISSA-2048 & CAISSA-4096 Pure — Dual-License (AGPLv3 / Commercial)
+
+Copyright (c) 2026 Ahmed Boukhrouf <ahmed69boukhrouf@gmail.com>
+
+This software is dual-licensed:
+
+## 1. Open-Source License (GNU AGPLv3 — Non-Commercial / Copyleft)
+You may use, study, benchmark, and redistribute this software under the terms of
+the GNU Affero General Public License version 3 (AGPL-3.0-only) as published by
+the Free Software Foundation (https://www.gnu.org/licenses/agpl-3.0.txt).
+
+Under AGPLv3, any application, library, or network service that incorporates
+CAISSA-2048 or CAISSA-4096 MUST disclose its complete corresponding source code
+under the AGPLv3 license.
+
+## 2. Commercial License & IP Acquisition (Closed-Source / Enterprise)
+If you wish to integrate CAISSA-2048 or CAISSA-4096 into proprietary, closed-source
+software, commercial products, hardware/embedded devices, or enterprise services
+without AGPLv3 copyleft obligations, you MUST obtain a commercial license or IP
+acquisition agreement from the copyright holder:
+
+  Contact: ahmed69boukhrouf@gmail.com
+  Official Whitepaper (Zenodo DOI): https://doi.org/10.5281/zenodo.25717215
+  Web: https://ahmed69boukhrouf-crypto.github.io/caissa-2048/
