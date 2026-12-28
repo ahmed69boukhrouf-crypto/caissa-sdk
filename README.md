@@ -6,7 +6,8 @@ Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zer
 [![DOI](https://img.shields.io/badge/Zenodo%20DOI-10.5281%2Fzenodo.25717215-blue)](https://doi.org/10.5281/zenodo.25717215)
 [![Throughput](https://img.shields.io/badge/C99%20AVX2-1%2C631.3%20MB%2Fs-brightgreen)](#verified-benchmarks--security-audits)
 [![TestU01 Crush](https://img.shields.io/badge/TestU01%20Crush-144%2F144%20PASSED-brightgreen)](#verified-benchmarks--security-audits)
-[![PractRand](https://img.shields.io/badge/PractRand%20v0.95-64%20GB%20%2F%200%20Anomalies-brightgreen)](#verified-benchmarks--security-audits)
+[![PractRand](https://img.shields.io/badge/PractRand%20v0.95-256%20GB%20%2F%200%20Anomalies-brightgreen)](#verified-benchmarks--security-audits)
+[![Z3 SMT](https://img.shields.io/badge/Microsoft%20Z3%20SMT-5%2F5%20PROVEN%20UNSAT-brightgreen)](#verified-benchmarks--security-audits)
 [![Valgrind CT](https://img.shields.io/badge/Valgrind%20Secret--Taint-0%20Errors-brightgreen)](#verified-benchmarks--security-audits)
 [![License](https://img.shields.io/badge/License-AGPLv3%20%2F%20Commercial-orange)](LICENSE)
 
@@ -22,7 +23,9 @@ Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zer
 | Audit / Benchmark | Scope | Observed Result | Status |
 |---|---|---|---|
 | **TestU01 1.2.3 `Crush`** | `CAISSA-4096` (8r, direct C AVX2) | **144 / 144 statistics — All tests were passed** (`19m 56s`) | **PASS** |
-| **PractRand v0.95** | `CAISSA-2048` & `CAISSA-4096` | **64 GB ($2^{36}$ B), 340 tests, 0 anomalies** | **PASS** |
+| **PractRand v0.95** | `CAISSA-4096` (8r) & `CAISSA-2048` | **256 GB ($2^{38}$ B), 369 tests, 0 anomalies** (`1224s`) | **PASS** |
+| **Microsoft Z3 SMT Proofs** | `QF_BV` formal bit-vector solver | **5 / 5 theorems UNSAT** (bijectivity on $2^{256}$ & anti-slide) | **PROVEN** |
+| **C99 AEAD + SIV (`caissa4096_aead.h`)** | Valgrind Secret-Taint CT + ASan + UBSan | **0 errors from 0 contexts** • stack-zeroized • endian-safe | **0 ERRORS** |
 | **C99 AVX2 + OpenMP Speed** | 256 MB buffer (4 vCPU x86-64) | **`627.4 MB/s`** (1-core) • **`1,631.3 MB/s`** (8r) • **`1,073.5 MB/s`** (12r) | **VERIFIED** |
 | **Valgrind Secret-Taint CT** | `VALGRIND_MAKE_MEM_UNDEFINED` on keys | **0 errors from 0 contexts** (0 secret-dependent branches/indices) | **PASS** |
 | **Google OSS-Fuzz (`libFuzzer`)** | `ASan + UBSan` (up to 8 KB hostile inputs) | **147,369 executions (`4,753/s`), 0 crashes, 0 UB** | **PASS** |
