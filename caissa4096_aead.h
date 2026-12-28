@@ -228,7 +228,7 @@ static void caissa4096_split_keys(const uint8_t master32[32], const uint8_t nonc
 }
 
 /* 100% Pure CAISSA-4096 AEAD Encrypt-then-MAC (12-round default, AVX2 accelerated, stack-zeroized) */
-static void caissa4096_aead_encrypt(const uint8_t key32[32], const uint8_t nonce16[16],
+static inline void caissa4096_aead_encrypt(const uint8_t key32[32], const uint8_t nonce16[16],
                                     const uint8_t *aad, size_t aad_len,
                                     uint8_t *buf, size_t len, uint8_t tag32[32]) {
     uint8_t ek[32], mk[32];
