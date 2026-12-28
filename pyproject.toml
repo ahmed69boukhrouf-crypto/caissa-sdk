@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "caissa-2048"
+version = "2.1.0"
+description = "CAISSA-2048 Pure v2.1 — zero-dependency 2048-bit toroidal ARX-Chi permutation & sponge hash (DOI: 10.5281/zenodo.25717215)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "AGPL-3.0-only" }
+authors = [{ name = "Ahmed Boukhrouf", email = "ahmed69boukhrouf@gmail.com" }]
+keywords = ["cryptography", "arx", "sponge", "hash", "aead", "siv", "constant-time"]
+
+[project.urls]
+Homepage = "https://ahmed69boukhrouf-crypto.github.io/caissa-2048/"
+Repository = "https://github.com/ahmed69boukhrouf-crypto/caissa-sdk"
+Whitepaper = "https://doi.org/10.5281/zenodo.25717215"
