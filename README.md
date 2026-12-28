@@ -5,6 +5,7 @@ Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zer
 
 [![DOI](https://img.shields.io/badge/Zenodo%20DOI-10.5281%2Fzenodo.25717215-blue)](https://doi.org/10.5281/zenodo.25717215)
 [![Throughput](https://img.shields.io/badge/C99%20AVX2-1%2C631.3%20MB%2Fs-brightgreen)](#verified-benchmarks--security-audits)
+[![TestU01 BigCrush](https://img.shields.io/badge/TestU01%20BigCrush-160%2F160%20PASSED-brightgreen)](#verified-benchmarks--security-audits)
 [![TestU01 Crush](https://img.shields.io/badge/TestU01%20Crush-144%2F144%20PASSED-brightgreen)](#verified-benchmarks--security-audits)
 [![PractRand](https://img.shields.io/badge/PractRand%20v0.95-256%20GB%20%2F%200%20Anomalies-brightgreen)](#verified-benchmarks--security-audits)
 [![Z3 SMT](https://img.shields.io/badge/Microsoft%20Z3%20SMT-5%2F5%20PROVEN%20UNSAT-brightgreen)](#verified-benchmarks--security-audits)
@@ -20,8 +21,11 @@ Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zer
 
 ## Verified Benchmarks & Security Audits (100% Pure Standalone Core)
 
+![CAISSA-4096 Pure vs OpenSSL Benchmark & Audits](caissa_bench_chart.png)
+
 | Audit / Benchmark | Scope | Observed Result | Status |
 |---|---|---|---|
+| **TestU01 1.2.3 `BigCrush`** | `CAISSA-4096` (8r, direct C AVX2) | **160 / 160 statistics — All tests were passed** (`2h 06m 03s`) | **PASS** |
 | **TestU01 1.2.3 `Crush`** | `CAISSA-4096` (8r, direct C AVX2) | **144 / 144 statistics — All tests were passed** (`19m 56s`) | **PASS** |
 | **PractRand v0.95** | `CAISSA-4096` (8r) & `CAISSA-2048` | **256 GB ($2^{38}$ B), 369 tests, 0 anomalies** (`1224s`) | **PASS** |
 | **Microsoft Z3 SMT Proofs** | `QF_BV` formal bit-vector solver | **5 / 5 theorems UNSAT** (bijectivity on $2^{256}$ & anti-slide) | **PROVEN** |
