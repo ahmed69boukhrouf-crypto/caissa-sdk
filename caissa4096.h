@@ -16,7 +16,6 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
-#include <math.h>
 
 #if defined(__AVX2__)
 #include <immintrin.h>
@@ -48,25 +47,28 @@ static inline void caissa_store_le64(uint8_t *p, uint64_t v) {
     p[6] = (uint8_t)(v >> 48); p[7] = (uint8_t)(v >> 56);
 }
 
-static uint64_t CAISSA4096_RC[48];
-static int CAISSA4096_RC_INIT = 0;
+/* Exact precomputed floor(frac(sqrt(p_k)) * 2^64) for the 48 primes p_k >= 101.
+ * Thread-safe (zero mutable globals), zero -lm dependency, identical on x86-64, ARM64, and MSVC! */
+static const uint64_t CAISSA4096_RC[48] = {
+    0x0CC4A61194F81760ULL, 0x261DC1F2B8A998C8ULL, 0x5815A7BE0543C11CULL,
+    0x70B7ED67FC9B5C42ULL, 0xA1513C69681AD6D4ULL, 0x44F9363580E83D02ULL,
+    0x720DCDFD9DBA5B44ULL, 0xB467369E08EFD70EULL, 0xCA320B75E2B634F9ULL,
+    0x34E0D42E61A33F99ULL, 0x49C7D9BDE4E071F7ULL, 0x87ABB9F2087207EDULL,
+    0xC463A2FC42C92B5EULL, 0xEC3FC3F38A10EA02ULL, 0x27277F6D1A6F06BEULL,
+    0x610BEBF29DB2FAF5ULL, 0x7420B49EDC5A21EEULL, 0xD1FD8A3396BDEEE8ULL,
+    0xE477359432DCA729ULL, 0x092197F60194ADC1ULL, 0x1B530C95F8B3DEF8ULL,
+    0x869D6342F6D22822ULL, 0xEEE52E4FB5F41185ULL, 0x11076689F6AFF6B0ULL,
+    0x21FBA37BBCAD59C3ULL, 0x43AB9FB62162BB7FULL, 0x75A9F91D5813E9E8ULL,
+    0x86305019D3D95C9EULL, 0xD7CD8173F479197AULL, 0x07FE00FF606FAC41ULL,
+    0x379F513F856FC7A9ULL, 0x66B651A8AB0E883BULL, 0x764AB8429C65817EULL,
+    0xA4B06BE193B8CE0DULL, 0xC3578C15393DBE7BULL, 0xD2962A53C75DE5C1ULL,
+    0x1E039F40EE65E7F5ULL, 0x857B7BEE690D3012ULL, 0xA29BF2DEFE493534ULL,
+    0xB11A32E8D06C3DDCULL, 0xCDF34E803FD487D1ULL, 0x318304261D998C2EULL,
+    0x5B89092B8FBEF3E8ULL, 0xA0C06A13C70B322BULL, 0xAE79842F2857AAD9ULL,
+    0xC9CDA6892035228AULL, 0xF281F2397B1D4610ULL, 0x284125920F32F7F8ULL
+};
 
-static void caissa4096_init(void) {
-    if (CAISSA4096_RC_INIT) return;
-    int found = 0;
-    for (int n = 101; found < 48; n += 2) {
-        int prime = 1;
-        for (int d = 3; d * d <= n; d += 2) {
-            if (n % d == 0) { prime = 0; break; }
-        }
-        if (!prime) continue;
-        long double r = sqrtl((long double)n);
-        long double frac = r - floorl(r);
-        /* 2^64 = 18446744073709551616.0L */
-        CAISSA4096_RC[found++] = (uint64_t)(frac * 18446744073709551616.0L);
-    }
-    CAISSA4096_RC_INIT = 1;
-}
+static inline void caissa4096_init(void) { /* No-op: constants are compile-time immutable */ }
 
 static inline uint64_t rotl64(uint64_t x, int k) {
     return (x << k) | (x >> (64 - k));
