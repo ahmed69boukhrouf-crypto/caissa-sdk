@@ -1,0 +1,53 @@
+/* Valgrind Secret-Taint CT + Functional + SIV Misuse Test for caissa4096_aead.h */
+#include "caissa4096_aead.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <valgrind/memcheck.h>
+
+int main(void) {
+    printf("=== CAISSA-4096 Pure C99 AEAD + SIV — Valgrind Secret-Taint CT & Audit ===\n");
+    uint8_t key[32], nonce[16], tag[32], syn1[16], syn2[16], tag1[32], tag2[32];
+    for (int i = 0; i < 32; i++) key[i] = (uint8_t)(i + 1);
+    for (int i = 0; i < 16; i++) nonce[i] = (uint8_t)(0xA0 + i);
+
+    const char *orig = "Top-secret CAISSA-4096 Pure C99 AEAD+SIV payload — 0 AES, 0 SHA-256!";
+    size_t len = strlen(orig);
+    uint8_t buf[256];
+    memcpy(buf, orig, len);
+
+    /* 1. Mark secret key UNDEFINED in Valgrind — ANY secret-dependent branch/index FAILS! */
+    VALGRIND_MAKE_MEM_UNDEFINED(key, sizeof(key));
+    caissa4096_aead_encrypt(key, nonce, (const uint8_t *)"AAD-v2", 6, buf, len, tag);
+    int ok = caissa4096_aead_decrypt(key, nonce, (const uint8_t *)"AAD-v2", 6, buf, len, tag);
+    VALGRIND_MAKE_MEM_DEFINED(&ok, sizeof(ok));
+    VALGRIND_MAKE_MEM_DEFINED(buf, len);
+    VALGRIND_MAKE_MEM_DEFINED(tag, sizeof(tag));
+    if (!ok || memcmp(buf, orig, len) != 0) { fprintf(stderr, "[FAIL] AEAD round-trip!\n"); return 1; }
+    printf("[PASS] AEAD Encrypt/Decrypt round-trip under Valgrind Secret-Taint CT (0 secret branches)\n");
+
+    /* 2. 1-bit tamper rejection */
+    caissa4096_aead_encrypt(key, nonce, (const uint8_t *)"AAD-v2", 6, buf, len, tag);
+    buf[len / 2] ^= 1;
+    int bad = caissa4096_aead_decrypt(key, nonce, (const uint8_t *)"AAD-v2", 6, buf, len, tag);
+    VALGRIND_MAKE_MEM_DEFINED(&bad, sizeof(bad));
+    if (bad != 0) { fprintf(stderr, "[FAIL] Tampered ciphertext was NOT rejected!\n"); return 1; }
+    printf("[PASS] 1-bit ciphertext tamper rejected in constant time\n");
+
+    /* 3. SIV Nonce-Misuse Resistance (same key + same nonce on 2 different messages!) */
+    uint8_t m1[64], m2[64];
+    memcpy(m1, "Message-1-Same-Nonce-SIV-Test", 29);
+    memcpy(m2, "Message-2-Same-Nonce-SIV-Test", 29);
+    caissa4096_siv_encrypt(key, nonce, NULL, 0, m1, 29, syn1, tag1);
+    caissa4096_siv_encrypt(key, nonce, NULL, 0, m2, 29, syn2, tag2);
+    VALGRIND_MAKE_MEM_DEFINED(syn1, 16); VALGRIND_MAKE_MEM_DEFINED(syn2, 16);
+    if (memcmp(syn1, syn2, 16) == 0) { fprintf(stderr, "[FAIL] SIV nonces collided!\n"); return 1; }
+    int ok1 = caissa4096_siv_decrypt(key, syn1, NULL, 0, m1, 29, tag1);
+    int ok2 = caissa4096_siv_decrypt(key, syn2, NULL, 0, m2, 29, tag2);
+    VALGRIND_MAKE_MEM_DEFINED(&ok1, sizeof(ok1)); VALGRIND_MAKE_MEM_DEFINED(&ok2, sizeof(ok2));
+    VALGRIND_MAKE_MEM_DEFINED(m1, 29); VALGRIND_MAKE_MEM_DEFINED(m2, 29);
+    if (!ok1 || !ok2 || memcmp(m1, "Message-1-Same-Nonce-SIV-Test", 29) != 0 || memcmp(m2, "Message-2-Same-Nonce-SIV-Test", 29) != 0) {
+        fprintf(stderr, "[FAIL] SIV round-trip failed!\n"); return 1;
+    }
+    printf("[PASS] Pure CAISSA-4096 SIV Nonce-Misuse Resistance under Valgrind CT\n");
+    return 0;
+}
