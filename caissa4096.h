@@ -17,8 +17,11 @@
 #include <stdint.h>
 #include <string.h>
 
-#if defined(__AVX2__)
+#if defined(__AVX512F__) || defined(__AVX2__)
 #include <immintrin.h>
+#endif
+#if defined(__ARM_NEON) || defined(__aarch64__)
+#include <arm_neon.h>
 #endif
 
 #define CAISSA4096_SQUARES     64
@@ -252,16 +255,223 @@ static void caissa4096_block4x_avx2(const uint64_t key4[4], const uint64_t nonce
     caissa_zeroize(s, sizeof(s));
     caissa_zeroize(init, sizeof(init));
 }
-#endif
+#endif /* __AVX2__ */
+
+#if defined(__AVX512F__)
+static inline __m512i rotl64_avx512(__m512i x, int k) {
+    return _mm512_or_si512(_mm512_slli_epi64(x, k), _mm512_srli_epi64(x, 64 - k));
+}
+
+static inline void qr64_avx512(__m512i *a, __m512i *b, __m512i *c, __m512i *d) {
+    *a = _mm512_add_epi64(*a, *b); *d = _mm512_xor_si512(*d, *a); *d = rotl64_avx512(*d, 33);
+    *c = _mm512_add_epi64(*c, *d); *b = _mm512_xor_si512(*b, *c); *b = rotl64_avx512(*b, 25);
+    *a = _mm512_add_epi64(*a, *b); *d = _mm512_xor_si512(*d, *a); *d = rotl64_avx512(*d, 17);
+    *c = _mm512_add_epi64(*c, *d); *b = _mm512_xor_si512(*b, *c); *b = rotl64_avx512(*b, 11);
+}
+
+static inline void pawn_chi64_avx512(__m512i *s, int rb, int rot) {
+    int i0 = rb + ((0 + rot) & 7), i1 = rb + ((1 + rot) & 7);
+    int i2 = rb + ((2 + rot) & 7), i3 = rb + ((3 + rot) & 7);
+    int i4 = rb + ((4 + rot) & 7), i5 = rb + ((5 + rot) & 7);
+    int i6 = rb + ((6 + rot) & 7), i7 = rb + ((7 + rot) & 7);
+
+    __m512i a0 = s[i0], a1 = s[i1], a2 = s[i2], a3 = s[i3], a4 = s[i4];
+    s[i0] = _mm512_xor_si512(a0, _mm512_andnot_si512(a1, a2));
+    s[i1] = _mm512_xor_si512(a1, _mm512_andnot_si512(a2, a3));
+    s[i2] = _mm512_xor_si512(a2, _mm512_andnot_si512(a3, a4));
+    s[i3] = _mm512_xor_si512(a3, _mm512_andnot_si512(a4, a0));
+    s[i4] = _mm512_xor_si512(a4, _mm512_andnot_si512(a0, a1));
+
+    __m512i b0 = s[i5], b1 = s[i6], b2 = s[i7];
+    s[i5] = _mm512_xor_si512(b0, _mm512_andnot_si512(b1, b2));
+    s[i6] = _mm512_xor_si512(b1, _mm512_andnot_si512(b2, b0));
+    s[i7] = _mm512_xor_si512(b2, _mm512_andnot_si512(b0, b1));
+}
+
+static inline void caissa4096_permute8x_avx512(__m512i s[64], int rounds) {
+    for (int r = 0; r < rounds; r++) {
+        for (int row = 0; row < 8; row++) {
+            int b = row << 3;
+            qr64_avx512(&s[b + 0], &s[b + 2], &s[b + 4], &s[b + 6]);
+            qr64_avx512(&s[b + 1], &s[b + 3], &s[b + 5], &s[b + 7]);
+        }
+        for (int col = 0; col < 8; col++) {
+            qr64_avx512(&s[0 * 8 + col], &s[2 * 8 + col], &s[4 * 8 + col], &s[6 * 8 + col]);
+            qr64_avx512(&s[1 * 8 + col], &s[3 * 8 + col], &s[5 * 8 + col], &s[7 * 8 + col]);
+        }
+        for (int d = 0; d < 8; d++) {
+            qr64_avx512(&s[0 * 8 + ((d + 0) & 7)], &s[1 * 8 + ((d + 1) & 7)], &s[2 * 8 + ((d + 2) & 7)], &s[3 * 8 + ((d + 3) & 7)]);
+            qr64_avx512(&s[4 * 8 + ((d + 4) & 7)], &s[5 * 8 + ((d + 5) & 7)], &s[6 * 8 + ((d + 6) & 7)], &s[7 * 8 + ((d + 7) & 7)]);
+        }
+        for (int k = 0; k < 8; k++) {
+            qr64_avx512(&s[0 * 8 + ((k + 0) & 7)], &s[2 * 8 + ((k + 1) & 7)], &s[4 * 8 + ((k + 2) & 7)], &s[6 * 8 + ((k + 3) & 7)]);
+            qr64_avx512(&s[1 * 8 + ((k + 4) & 7)], &s[3 * 8 + ((k + 5) & 7)], &s[5 * 8 + ((k + 6) & 7)], &s[7 * 8 + ((k + 7) & 7)]);
+        }
+        for (int row = 0; row < 8; row++)
+            pawn_chi64_avx512(s, row << 3, (r + row) & 7);
+
+        int ci = (r * 4) % 48;
+        s[27] = _mm512_xor_si512(s[27], _mm512_set1_epi64((long long)CAISSA4096_RC[ci + 0]));
+        s[28] = _mm512_xor_si512(s[28], _mm512_set1_epi64((long long)CAISSA4096_RC[ci + 1]));
+        s[35] = _mm512_xor_si512(s[35], _mm512_set1_epi64((long long)CAISSA4096_RC[ci + 2]));
+        s[36] = _mm512_xor_si512(s[36], _mm512_set1_epi64((long long)CAISSA4096_RC[ci + 3]));
+        int idx = (r * 7) & 63;
+        s[idx] = _mm512_xor_si512(s[idx], _mm512_set1_epi64((long long)CAISSA4096_RC[(r * 3 + 1) % 48]));
+    }
+}
+
+/* 8 boards (4096 bytes) simultaneously in AVX-512! */
+static void caissa4096_block8x_avx512(const uint64_t key4[4], const uint64_t nonce2[2], uint64_t start_ctr, uint8_t *out4096, int rounds) {
+    __m512i init[64], s[64];
+    for (int i = 0; i < 64; i++)
+        init[i] = _mm512_set1_epi64((long long)(CAISSA4096_RC[i % 48] ^ key4[i & 3]));
+    init[48] = _mm512_xor_si512(init[48], _mm512_set1_epi64((long long)nonce2[0]));
+    init[49] = _mm512_xor_si512(init[49], _mm512_set1_epi64((long long)nonce2[1]));
+    init[52] = _mm512_xor_si512(init[52], _mm512_set_epi64(
+        (long long)(start_ctr + 7), (long long)(start_ctr + 6),
+        (long long)(start_ctr + 5), (long long)(start_ctr + 4),
+        (long long)(start_ctr + 3), (long long)(start_ctr + 2),
+        (long long)(start_ctr + 1), (long long)(start_ctr + 0)));
+    init[63] = _mm512_xor_si512(init[63], _mm512_set1_epi64((long long)0xCA155A4096ULL));
+
+    for (int i = 0; i < 64; i++) s[i] = init[i];
+    caissa4096_permute8x_avx512(s, rounds);
+
+    for (int i = 0; i < 64; i++) {
+        uint64_t tmp[8];
+        _mm512_storeu_si512(tmp, _mm512_add_epi64(s[i], init[i]));
+        for (int b = 0; b < 8; b++) caissa_store_le64(out4096 + b * 512 + i * 8, tmp[b]);
+    }
+    caissa_zeroize(s, sizeof(s));
+    caissa_zeroize(init, sizeof(init));
+}
+#endif /* __AVX512F__ */
+
+#if defined(__ARM_NEON) || defined(__aarch64__)
+#define QR64_NEON(a, b, c, d) do { \
+    (a) = vaddq_u64((a), (b)); (d) = veorq_u64((d), (a)); (d) = vorrq_u64(vshlq_n_u64((d), 33), vshrq_n_u64((d), 31)); \
+    (c) = vaddq_u64((c), (d)); (b) = veorq_u64((b), (c)); (b) = vorrq_u64(vshlq_n_u64((b), 25), vshrq_n_u64((b), 39)); \
+    (a) = vaddq_u64((a), (b)); (d) = veorq_u64((d), (a)); (d) = vorrq_u64(vshlq_n_u64((d), 17), vshrq_n_u64((d), 47)); \
+    (c) = vaddq_u64((c), (d)); (b) = veorq_u64((b), (c)); (b) = vorrq_u64(vshlq_n_u64((b), 11), vshrq_n_u64((b), 53)); \
+} while (0)
+
+static inline void pawn_chi64_neon(uint64x2_t *s, int rb, int rot) {
+    int i0 = rb + ((0 + rot) & 7), i1 = rb + ((1 + rot) & 7);
+    int i2 = rb + ((2 + rot) & 7), i3 = rb + ((3 + rot) & 7);
+    int i4 = rb + ((4 + rot) & 7), i5 = rb + ((5 + rot) & 7);
+    int i6 = rb + ((6 + rot) & 7), i7 = rb + ((7 + rot) & 7);
+    uint64x2_t all1 = vdupq_n_u64(~0ULL);
+
+    uint64x2_t a0 = s[i0], a1 = s[i1], a2 = s[i2], a3 = s[i3], a4 = s[i4];
+    s[i0] = veorq_u64(a0, vandq_u64(veorq_u64(a1, all1), a2));
+    s[i1] = veorq_u64(a1, vandq_u64(veorq_u64(a2, all1), a3));
+    s[i2] = veorq_u64(a2, vandq_u64(veorq_u64(a3, all1), a4));
+    s[i3] = veorq_u64(a3, vandq_u64(veorq_u64(a4, all1), a0));
+    s[i4] = veorq_u64(a4, vandq_u64(veorq_u64(a0, all1), a1));
+
+    uint64x2_t b0 = s[i5], b1 = s[i6], b2 = s[i7];
+    s[i5] = veorq_u64(b0, vandq_u64(veorq_u64(b1, all1), b2));
+    s[i6] = veorq_u64(b1, vandq_u64(veorq_u64(b2, all1), b0));
+    s[i7] = veorq_u64(b2, vandq_u64(veorq_u64(b0, all1), b1));
+}
+
+static inline void caissa4096_permute2x_neon(uint64x2_t s[64], int rounds) {
+    for (int r = 0; r < rounds; r++) {
+        for (int row = 0; row < 8; row++) {
+            int b = row << 3;
+            QR64_NEON(s[b + 0], s[b + 2], s[b + 4], s[b + 6]);
+            QR64_NEON(s[b + 1], s[b + 3], s[b + 5], s[b + 7]);
+        }
+        for (int col = 0; col < 8; col++) {
+            QR64_NEON(s[0 * 8 + col], s[2 * 8 + col], s[4 * 8 + col], s[6 * 8 + col]);
+            QR64_NEON(s[1 * 8 + col], s[3 * 8 + col], s[5 * 8 + col], s[7 * 8 + col]);
+        }
+        for (int d = 0; d < 8; d++) {
+            QR64_NEON(s[0 * 8 + ((d + 0) & 7)], s[1 * 8 + ((d + 1) & 7)], s[2 * 8 + ((d + 2) & 7)], s[3 * 8 + ((d + 3) & 7)]);
+            QR64_NEON(s[4 * 8 + ((d + 4) & 7)], s[5 * 8 + ((d + 5) & 7)], s[6 * 8 + ((d + 6) & 7)], s[7 * 8 + ((d + 7) & 7)]);
+        }
+        for (int k = 0; k < 8; k++) {
+            QR64_NEON(s[0 * 8 + ((k + 0) & 7)], s[2 * 8 + ((k + 1) & 7)], s[4 * 8 + ((k + 2) & 7)], s[6 * 8 + ((k + 3) & 7)]);
+            QR64_NEON(s[1 * 8 + ((k + 4) & 7)], s[3 * 8 + ((k + 5) & 7)], s[5 * 8 + ((k + 6) & 7)], s[7 * 8 + ((k + 7) & 7)]);
+        }
+        for (int row = 0; row < 8; row++)
+            pawn_chi64_neon(s, row << 3, (r + row) & 7);
+
+        int ci = (r * 4) % 48;
+        s[27] = veorq_u64(s[27], vdupq_n_u64(CAISSA4096_RC[ci + 0]));
+        s[28] = veorq_u64(s[28], vdupq_n_u64(CAISSA4096_RC[ci + 1]));
+        s[35] = veorq_u64(s[35], vdupq_n_u64(CAISSA4096_RC[ci + 2]));
+        s[36] = veorq_u64(s[36], vdupq_n_u64(CAISSA4096_RC[ci + 3]));
+        int idx = (r * 7) & 63;
+        s[idx] = veorq_u64(s[idx], vdupq_n_u64(CAISSA4096_RC[(r * 3 + 1) % 48]));
+    }
+}
+
+/* 2 boards (1024 bytes) simultaneously in ARM64 NEON */
+static void caissa4096_block2x_neon(const uint64_t key4[4], const uint64_t nonce2[2], uint64_t start_ctr, uint8_t *out1024, int rounds) {
+    uint64x2_t init[64], s[64];
+    for (int i = 0; i < 64; i++)
+        init[i] = vdupq_n_u64(CAISSA4096_RC[i % 48] ^ key4[i & 3]);
+    init[48] = veorq_u64(init[48], vdupq_n_u64(nonce2[0]));
+    init[49] = veorq_u64(init[49], vdupq_n_u64(nonce2[1]));
+    uint64_t ctrs[2] = { start_ctr, start_ctr + 1 };
+    init[52] = veorq_u64(init[52], vld1q_u64(ctrs));
+    init[63] = veorq_u64(init[63], vdupq_n_u64(0xCA155A4096ULL));
+
+    for (int i = 0; i < 64; i++) s[i] = init[i];
+    caissa4096_permute2x_neon(s, rounds);
+
+    for (int i = 0; i < 64; i++) {
+        uint64_t tmp[2];
+        vst1q_u64(tmp, vaddq_u64(s[i], init[i]));
+        caissa_store_le64(out1024 + 0 * 512 + i * 8, tmp[0]);
+        caissa_store_le64(out1024 + 1 * 512 + i * 8, tmp[1]);
+    }
+    caissa_zeroize(s, sizeof(s));
+    caissa_zeroize(init, sizeof(init));
+}
+#endif /* __ARM_NEON || __aarch64__ */
 
 static void caissa4096_xor_parallel(uint8_t *buf, size_t len, const uint64_t key4[4], const uint64_t nonce2[2], uint64_t start_ctr, int rounds, int use_openmp) {
+    size_t off = 0;
+    uint64_t ctr = start_ctr;
+#if defined(__AVX512F__)
+    size_t groups8 = len / 4096;
+    if (use_openmp) {
+        #pragma omp parallel for schedule(static)
+        for (long long g = 0; g < (long long)groups8; g++) {
+            uint8_t ks[4096];
+            caissa4096_block8x_avx512(key4, nonce2, ctr + (uint64_t)g * 8ULL, ks, rounds);
+            uint8_t *p = buf + (size_t)g * 4096;
+            for (int i = 0; i < 4096; i += 64) {
+                __m512i d = _mm512_loadu_si512((const __m512i *)(p + i));
+                __m512i k = _mm512_loadu_si512((const __m512i *)(ks + i));
+                _mm512_storeu_si512((__m512i *)(p + i), _mm512_xor_si512(d, k));
+            }
+            caissa_zeroize(ks, sizeof(ks));
+        }
+    } else {
+        uint8_t ks[4096];
+        for (size_t g = 0; g < groups8; g++) {
+            caissa4096_block8x_avx512(key4, nonce2, ctr + (uint64_t)g * 8ULL, ks, rounds);
+            uint8_t *p = buf + g * 4096;
+            for (int i = 0; i < 4096; i += 64) {
+                __m512i d = _mm512_loadu_si512((const __m512i *)(p + i));
+                __m512i k = _mm512_loadu_si512((const __m512i *)(ks + i));
+                _mm512_storeu_si512((__m512i *)(p + i), _mm512_xor_si512(d, k));
+            }
+        }
+        caissa_zeroize(ks, sizeof(ks));
+    }
+    off = groups8 * 4096;
+    ctr += (uint64_t)groups8 * 8ULL;
+#elif defined(__AVX2__)
     size_t groups = len / 2048;
-#if defined(__AVX2__)
     if (use_openmp) {
         #pragma omp parallel for schedule(static)
         for (long long g = 0; g < (long long)groups; g++) {
             uint8_t ks[2048];
-            caissa4096_block4x_avx2(key4, nonce2, start_ctr + (uint64_t)g * 4ULL, ks, rounds);
+            caissa4096_block4x_avx2(key4, nonce2, ctr + (uint64_t)g * 4ULL, ks, rounds);
             uint8_t *p = buf + (size_t)g * 2048;
             for (int i = 0; i < 2048; i += 32) {
                 __m256i d = _mm256_loadu_si256((const __m256i *)(p + i));
@@ -273,7 +483,7 @@ static void caissa4096_xor_parallel(uint8_t *buf, size_t len, const uint64_t key
     } else {
         uint8_t ks[2048];
         for (size_t g = 0; g < groups; g++) {
-            caissa4096_block4x_avx2(key4, nonce2, start_ctr + (uint64_t)g * 4ULL, ks, rounds);
+            caissa4096_block4x_avx2(key4, nonce2, ctr + (uint64_t)g * 4ULL, ks, rounds);
             uint8_t *p = buf + g * 2048;
             for (int i = 0; i < 2048; i += 32) {
                 __m256i d = _mm256_loadu_si256((const __m256i *)(p + i));
@@ -283,12 +493,41 @@ static void caissa4096_xor_parallel(uint8_t *buf, size_t len, const uint64_t key
         }
         caissa_zeroize(ks, sizeof(ks));
     }
+    off = groups * 2048;
+    ctr += (uint64_t)groups * 4ULL;
+#elif defined(__ARM_NEON) || defined(__aarch64__)
+    size_t groups2 = len / 1024;
+    if (use_openmp) {
+        #pragma omp parallel for schedule(static)
+        for (long long g = 0; g < (long long)groups2; g++) {
+            uint8_t ks[1024];
+            caissa4096_block2x_neon(key4, nonce2, ctr + (uint64_t)g * 2ULL, ks, rounds);
+            uint8_t *p = buf + (size_t)g * 1024;
+            for (int i = 0; i < 1024; i += 16) {
+                uint8x16_t d = vld1q_u8(p + i);
+                uint8x16_t k = vld1q_u8(ks + i);
+                vst1q_u8(p + i, veorq_u8(d, k));
+            }
+            caissa_zeroize(ks, sizeof(ks));
+        }
+    } else {
+        uint8_t ks[1024];
+        for (size_t g = 0; g < groups2; g++) {
+            caissa4096_block2x_neon(key4, nonce2, ctr + (uint64_t)g * 2ULL, ks, rounds);
+            uint8_t *p = buf + g * 1024;
+            for (int i = 0; i < 1024; i += 16) {
+                uint8x16_t d = vld1q_u8(p + i);
+                uint8x16_t k = vld1q_u8(ks + i);
+                vst1q_u8(p + i, veorq_u8(d, k));
+            }
+        }
+        caissa_zeroize(ks, sizeof(ks));
+    }
+    off = groups2 * 1024;
+    ctr += (uint64_t)groups2 * 2ULL;
 #else
     (void)use_openmp;
-    groups = 0;
 #endif
-    size_t off = groups * 2048;
-    uint64_t ctr = start_ctr + (uint64_t)groups * 4ULL;
     uint8_t tail[512];
     while (off < len) {
         caissa4096_block_scalar(key4, nonce2, ctr++, tail, rounds);
