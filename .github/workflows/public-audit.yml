@@ -25,6 +25,7 @@ jobs:
         run: |
           python3 z3_proof.py
           python3 sat_active_bounds.py
+          python3 multiround_diff_check.py
 
       - name: 2. Valgrind Secret-Taint Constant-Time Proof (Core + AEAD + SIV)
         run: |
