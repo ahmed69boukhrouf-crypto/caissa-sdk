@@ -3,6 +3,7 @@
 **100% Original 2048/4096-Bit Toroidal ARX–$\chi_{5+3}$ Permutation & Self-Contained Cryptographic Suite**  
 Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zero Borrowed Constants
 
+[![CI](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/verify.yml/badge.svg)](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/verify.yml)
 [![DOI](https://img.shields.io/badge/Zenodo%20DOI-10.5281%2Fzenodo.25717215-blue)](https://doi.org/10.5281/zenodo.25717215)
 [![Throughput](https://img.shields.io/badge/C99%20AVX2-1%2C631.3%20MB%2Fs-brightgreen)](#verified-benchmarks--security-audits)
 [![TestU01 BigCrush](https://img.shields.io/badge/TestU01%20BigCrush-160%2F160%20PASSED-brightgreen)](#verified-benchmarks--security-audits)
