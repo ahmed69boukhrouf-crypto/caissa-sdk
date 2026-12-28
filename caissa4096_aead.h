@@ -114,6 +114,24 @@ static void caissa4096_mac_r(const uint8_t key32[32], const uint8_t nonce16[16],
         }
         caissa_zeroize(s, sizeof(s));
     }
+#elif defined(__ARM_NEON) || defined(__aarch64__)
+    {
+        for (int pair = 0; pair < 2; pair++) {
+            int l0 = pair * 2, l1 = pair * 2 + 1;
+            uint64x2_t s[64];
+            for (int i = 0; i < 64; i++) {
+                uint64_t v[2] = { lane[l0][i], lane[l1][i] };
+                s[i] = vld1q_u64(v);
+            }
+            caissa4096_permute2x_neon(s, rounds);
+            for (int i = 0; i < 64; i++) {
+                uint64_t tmp[2];
+                vst1q_u64(tmp, s[i]);
+                lane[l0][i] = tmp[0]; lane[l1][i] = tmp[1];
+            }
+            caissa_zeroize(s, sizeof(s));
+        }
+    }
 #else
     for (int l = 0; l < 4; l++)
         caissa4096_permute_scalar(lane[l], rounds);
@@ -169,6 +187,41 @@ static void caissa4096_mac_r(const uint8_t key32[32], const uint8_t nonce16[16],
             for (int l = 0; l < 4; l++) lane[l][i] = tmp[l];
         }
         caissa_zeroize(s, sizeof(s));
+    }
+#elif defined(__ARM_NEON) || defined(__aarch64__)
+    if (data_len >= stripe) {
+        uint64x2_t sa[64], sb[64];
+        for (int i = 0; i < 64; i++) {
+            uint64_t va[2] = { lane[0][i], lane[1][i] };
+            uint64_t vb[2] = { lane[2][i], lane[3][i] };
+            sa[i] = vld1q_u64(va);
+            sb[i] = vld1q_u64(vb);
+        }
+        while (data_len - off >= stripe) {
+            const uint8_t *p0 = data + off + 0 * CAISSA4096_RATE_BYTES;
+            const uint8_t *p1 = data + off + 1 * CAISSA4096_RATE_BYTES;
+            const uint8_t *p2 = data + off + 2 * CAISSA4096_RATE_BYTES;
+            const uint8_t *p3 = data + off + 3 * CAISSA4096_RATE_BYTES;
+            for (int i = 0; i < 32; i++) {
+                size_t boff = (size_t)i * 8;
+                uint64_t da[2] = { caissa_load_le64(p0 + boff), caissa_load_le64(p1 + boff) };
+                uint64_t db[2] = { caissa_load_le64(p2 + boff), caissa_load_le64(p3 + boff) };
+                sa[i] = veorq_u64(sa[i], vld1q_u64(da));
+                sb[i] = veorq_u64(sb[i], vld1q_u64(db));
+            }
+            caissa4096_permute2x_neon(sa, rounds);
+            caissa4096_permute2x_neon(sb, rounds);
+            off += stripe;
+        }
+        for (int i = 0; i < 64; i++) {
+            uint64_t ta[2], tb[2];
+            vst1q_u64(ta, sa[i]);
+            vst1q_u64(tb, sb[i]);
+            lane[0][i] = ta[0]; lane[1][i] = ta[1];
+            lane[2][i] = tb[0]; lane[3][i] = tb[1];
+        }
+        caissa_zeroize(sa, sizeof(sa));
+        caissa_zeroize(sb, sizeof(sb));
     }
 #else
     while (data_len - off >= stripe) {
