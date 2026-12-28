@@ -1,0 +1,268 @@
+/* ============================================================================
+ * caissa4096.h — CAISSA-4096 Pure (64-bit, 8-round, C99 AVX2 + OpenMP)
+ * Copyright (c) 2026 Ahmed Boukhrouf. All Rights Reserved (Proprietary).
+ *
+ * 100% Original 8x8 Chess-Geometry 4096-bit Permutation (Zero External Crypto)
+ *   - State: 8x8 uint64_t = 4096 bits (512 bytes per board)
+ *   - Original 64-bit ARX Rotations: (33, 25, 17, 11)
+ *   - Original NUMS Royal Constants: frac(sqrt(primes >= 101)) * 2^64
+ *   - 5 Chess Layers: Rook, Bishop (+1,+1), Knight (+2,+1),
+ *                     Pawn Promotion (Bijective Chi 5+3), King's Castle
+ *   - AVX2 4-Lane (2048 bytes/call) + In-Register 4x4 Transpose + OpenMP
+ * ============================================================================ */
+#ifndef CAISSA4096_H
+#define CAISSA4096_H
+
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+#include <math.h>
+
+#if defined(__AVX2__)
+#include <immintrin.h>
+#endif
+
+#define CAISSA4096_SQUARES 64
+#define CAISSA4096_BYTES   512
+#define CAISSA4096_ROUNDS  8
+
+static uint64_t CAISSA4096_RC[48];
+static int CAISSA4096_RC_INIT = 0;
+
+static void caissa4096_init(void) {
+    if (CAISSA4096_RC_INIT) return;
+    int found = 0;
+    for (int n = 101; found < 48; n += 2) {
+        int prime = 1;
+        for (int d = 3; d * d <= n; d += 2) {
+            if (n % d == 0) { prime = 0; break; }
+        }
+        if (!prime) continue;
+        long double r = sqrtl((long double)n);
+        long double frac = r - floorl(r);
+        /* 2^64 = 18446744073709551616.0L */
+        CAISSA4096_RC[found++] = (uint64_t)(frac * 18446744073709551616.0L);
+    }
+    CAISSA4096_RC_INIT = 1;
+}
+
+static inline uint64_t rotl64(uint64_t x, int k) {
+    return (x << k) | (x >> (64 - k));
+}
+
+/* CAISSA-4096 Original 64-bit ARX Quarter-Round: (33, 25, 17, 11) */
+static inline void qr64(uint64_t *a, uint64_t *b, uint64_t *c, uint64_t *d) {
+    *a += *b; *d ^= *a; *d = rotl64(*d, 33);
+    *c += *d; *b ^= *c; *b = rotl64(*b, 25);
+    *a += *b; *d ^= *a; *d = rotl64(*d, 17);
+    *c += *d; *b ^= *c; *b = rotl64(*b, 11);
+}
+
+static inline void pawn_chi64_row(uint64_t *s, int rb, int rot) {
+    int i0 = rb + ((0 + rot) & 7), i1 = rb + ((1 + rot) & 7);
+    int i2 = rb + ((2 + rot) & 7), i3 = rb + ((3 + rot) & 7);
+    int i4 = rb + ((4 + rot) & 7), i5 = rb + ((5 + rot) & 7);
+    int i6 = rb + ((6 + rot) & 7), i7 = rb + ((7 + rot) & 7);
+
+    uint64_t a0 = s[i0], a1 = s[i1], a2 = s[i2], a3 = s[i3], a4 = s[i4];
+    s[i0] = a0 ^ (~a1 & a2);
+    s[i1] = a1 ^ (~a2 & a3);
+    s[i2] = a2 ^ (~a3 & a4);
+    s[i3] = a3 ^ (~a4 & a0);
+    s[i4] = a4 ^ (~a0 & a1);
+
+    uint64_t b0 = s[i5], b1 = s[i6], b2 = s[i7];
+    s[i5] = b0 ^ (~b1 & b2);
+    s[i6] = b1 ^ (~b2 & b0);
+    s[i7] = b2 ^ (~b0 & b1);
+}
+
+static void caissa4096_permute_scalar(uint64_t s[64], int rounds) {
+    for (int r = 0; r < rounds; r++) {
+        for (int row = 0; row < 8; row++) {
+            int b = row << 3;
+            qr64(&s[b + 0], &s[b + 2], &s[b + 4], &s[b + 6]);
+            qr64(&s[b + 1], &s[b + 3], &s[b + 5], &s[b + 7]);
+        }
+        for (int col = 0; col < 8; col++) {
+            qr64(&s[0 * 8 + col], &s[2 * 8 + col], &s[4 * 8 + col], &s[6 * 8 + col]);
+            qr64(&s[1 * 8 + col], &s[3 * 8 + col], &s[5 * 8 + col], &s[7 * 8 + col]);
+        }
+        for (int d = 0; d < 8; d++) {
+            qr64(&s[0 * 8 + ((d + 0) & 7)], &s[1 * 8 + ((d + 1) & 7)], &s[2 * 8 + ((d + 2) & 7)], &s[3 * 8 + ((d + 3) & 7)]);
+            qr64(&s[4 * 8 + ((d + 4) & 7)], &s[5 * 8 + ((d + 5) & 7)], &s[6 * 8 + ((d + 6) & 7)], &s[7 * 8 + ((d + 7) & 7)]);
+        }
+        for (int k = 0; k < 8; k++) {
+            qr64(&s[0 * 8 + ((k + 0) & 7)], &s[2 * 8 + ((k + 1) & 7)], &s[4 * 8 + ((k + 2) & 7)], &s[6 * 8 + ((k + 3) & 7)]);
+            qr64(&s[1 * 8 + ((k + 4) & 7)], &s[3 * 8 + ((k + 5) & 7)], &s[5 * 8 + ((k + 6) & 7)], &s[7 * 8 + ((k + 7) & 7)]);
+        }
+        for (int row = 0; row < 8; row++)
+            pawn_chi64_row(s, row << 3, (r + row) & 7);
+
+        int ci = (r * 4) % 48;
+        s[27] ^= CAISSA4096_RC[ci + 0];
+        s[28] ^= CAISSA4096_RC[ci + 1];
+        s[35] ^= CAISSA4096_RC[ci + 2];
+        s[36] ^= CAISSA4096_RC[ci + 3];
+        s[(r * 7) & 63] ^= CAISSA4096_RC[(r * 3 + 1) % 48];
+    }
+}
+
+static void caissa4096_block_scalar(const uint64_t key4[4], const uint64_t nonce2[2], uint64_t ctr, uint8_t out512[512], int rounds) {
+    uint64_t init[64], s[64];
+    for (int i = 0; i < 64; i++)
+        init[i] = CAISSA4096_RC[i % 48] ^ key4[i & 3];
+    init[48] ^= nonce2[0];
+    init[49] ^= nonce2[1];
+    init[52] ^= ctr;
+    init[63] ^= 0xCA155A4096ULL;
+
+    memcpy(s, init, sizeof(s));
+    caissa4096_permute_scalar(s, rounds);
+    uint64_t *dst = (uint64_t *)out512;
+    for (int i = 0; i < 64; i++) dst[i] = s[i] + init[i];
+}
+
+#if defined(__AVX2__)
+static inline __m256i rotl64_avx2(__m256i x, int k) {
+    return _mm256_or_si256(_mm256_slli_epi64(x, k), _mm256_srli_epi64(x, 64 - k));
+}
+
+static inline void qr64_avx2(__m256i *a, __m256i *b, __m256i *c, __m256i *d) {
+    *a = _mm256_add_epi64(*a, *b); *d = _mm256_xor_si256(*d, *a); *d = rotl64_avx2(*d, 33);
+    *c = _mm256_add_epi64(*c, *d); *b = _mm256_xor_si256(*b, *c); *b = rotl64_avx2(*b, 25);
+    *a = _mm256_add_epi64(*a, *b); *d = _mm256_xor_si256(*d, *a); *d = rotl64_avx2(*d, 17);
+    *c = _mm256_add_epi64(*c, *d); *b = _mm256_xor_si256(*b, *c); *b = rotl64_avx2(*b, 11);
+}
+
+static inline void pawn_chi64_avx2(__m256i *s, int rb, int rot) {
+    int i0 = rb + ((0 + rot) & 7), i1 = rb + ((1 + rot) & 7);
+    int i2 = rb + ((2 + rot) & 7), i3 = rb + ((3 + rot) & 7);
+    int i4 = rb + ((4 + rot) & 7), i5 = rb + ((5 + rot) & 7);
+    int i6 = rb + ((6 + rot) & 7), i7 = rb + ((7 + rot) & 7);
+
+    __m256i a0 = s[i0], a1 = s[i1], a2 = s[i2], a3 = s[i3], a4 = s[i4];
+    s[i0] = _mm256_xor_si256(a0, _mm256_andnot_si256(a1, a2));
+    s[i1] = _mm256_xor_si256(a1, _mm256_andnot_si256(a2, a3));
+    s[i2] = _mm256_xor_si256(a2, _mm256_andnot_si256(a3, a4));
+    s[i3] = _mm256_xor_si256(a3, _mm256_andnot_si256(a4, a0));
+    s[i4] = _mm256_xor_si256(a4, _mm256_andnot_si256(a0, a1));
+
+    __m256i b0 = s[i5], b1 = s[i6], b2 = s[i7];
+    s[i5] = _mm256_xor_si256(b0, _mm256_andnot_si256(b1, b2));
+    s[i6] = _mm256_xor_si256(b1, _mm256_andnot_si256(b2, b0));
+    s[i7] = _mm256_xor_si256(b2, _mm256_andnot_si256(b0, b1));
+}
+
+/* 4 boards (2048 bytes) simultaneously in AVX2 + In-Register 4x4 64-bit SIMD Transpose */
+static void caissa4096_block4x_avx2(const uint64_t key4[4], const uint64_t nonce2[2], uint64_t start_ctr, uint8_t *out2048, int rounds) {
+    __m256i init[64], s[64];
+    for (int i = 0; i < 64; i++)
+        init[i] = _mm256_set1_epi64x((long long)(CAISSA4096_RC[i % 48] ^ key4[i & 3]));
+    init[48] = _mm256_xor_si256(init[48], _mm256_set1_epi64x((long long)nonce2[0]));
+    init[49] = _mm256_xor_si256(init[49], _mm256_set1_epi64x((long long)nonce2[1]));
+    init[52] = _mm256_xor_si256(init[52], _mm256_set_epi64x(
+        (long long)(start_ctr + 3), (long long)(start_ctr + 2),
+        (long long)(start_ctr + 1), (long long)(start_ctr + 0)));
+    init[63] = _mm256_xor_si256(init[63], _mm256_set1_epi64x((long long)0xCA155A4096ULL));
+
+    for (int i = 0; i < 64; i++) s[i] = init[i];
+
+    for (int r = 0; r < rounds; r++) {
+        for (int row = 0; row < 8; row++) {
+            int b = row << 3;
+            qr64_avx2(&s[b + 0], &s[b + 2], &s[b + 4], &s[b + 6]);
+            qr64_avx2(&s[b + 1], &s[b + 3], &s[b + 5], &s[b + 7]);
+        }
+        for (int col = 0; col < 8; col++) {
+            qr64_avx2(&s[0 * 8 + col], &s[2 * 8 + col], &s[4 * 8 + col], &s[6 * 8 + col]);
+            qr64_avx2(&s[1 * 8 + col], &s[3 * 8 + col], &s[5 * 8 + col], &s[7 * 8 + col]);
+        }
+        for (int d = 0; d < 8; d++) {
+            qr64_avx2(&s[0 * 8 + ((d + 0) & 7)], &s[1 * 8 + ((d + 1) & 7)], &s[2 * 8 + ((d + 2) & 7)], &s[3 * 8 + ((d + 3) & 7)]);
+            qr64_avx2(&s[4 * 8 + ((d + 4) & 7)], &s[5 * 8 + ((d + 5) & 7)], &s[6 * 8 + ((d + 6) & 7)], &s[7 * 8 + ((d + 7) & 7)]);
+        }
+        for (int k = 0; k < 8; k++) {
+            qr64_avx2(&s[0 * 8 + ((k + 0) & 7)], &s[2 * 8 + ((k + 1) & 7)], &s[4 * 8 + ((k + 2) & 7)], &s[6 * 8 + ((k + 3) & 7)]);
+            qr64_avx2(&s[1 * 8 + ((k + 4) & 7)], &s[3 * 8 + ((k + 5) & 7)], &s[5 * 8 + ((k + 6) & 7)], &s[7 * 8 + ((k + 7) & 7)]);
+        }
+        for (int row = 0; row < 8; row++)
+            pawn_chi64_avx2(s, row << 3, (r + row) & 7);
+
+        int ci = (r * 4) % 48;
+        s[27] = _mm256_xor_si256(s[27], _mm256_set1_epi64x((long long)CAISSA4096_RC[ci + 0]));
+        s[28] = _mm256_xor_si256(s[28], _mm256_set1_epi64x((long long)CAISSA4096_RC[ci + 1]));
+        s[35] = _mm256_xor_si256(s[35], _mm256_set1_epi64x((long long)CAISSA4096_RC[ci + 2]));
+        s[36] = _mm256_xor_si256(s[36], _mm256_set1_epi64x((long long)CAISSA4096_RC[ci + 3]));
+        int idx = (r * 7) & 63;
+        s[idx] = _mm256_xor_si256(s[idx], _mm256_set1_epi64x((long long)CAISSA4096_RC[(r * 3 + 1) % 48]));
+    }
+
+    /* Davies-Meyer feed-forward + In-Register 4x4 64-bit SIMD Transpose */
+    for (int g = 0; g < 64; g += 4) {
+        __m256i v0 = _mm256_add_epi64(s[g + 0], init[g + 0]);
+        __m256i v1 = _mm256_add_epi64(s[g + 1], init[g + 1]);
+        __m256i v2 = _mm256_add_epi64(s[g + 2], init[g + 2]);
+        __m256i v3 = _mm256_add_epi64(s[g + 3], init[g + 3]);
+
+        __m256i t0 = _mm256_unpacklo_epi64(v0, v1); /* [b0.0, b0.1, b2.0, b2.1] */
+        __m256i t1 = _mm256_unpackhi_epi64(v0, v1); /* [b1.0, b1.1, b3.0, b3.1] */
+        __m256i t2 = _mm256_unpacklo_epi64(v2, v3); /* [b0.2, b0.3, b2.2, b2.3] */
+        __m256i t3 = _mm256_unpackhi_epi64(v2, v3); /* [b1.2, b1.3, b3.2, b3.3] */
+
+        __m256i o0 = _mm256_permute2x128_si256(t0, t2, 0x20); /* board 0: words g..g+3 */
+        __m256i o1 = _mm256_permute2x128_si256(t1, t3, 0x20); /* board 1: words g..g+3 */
+        __m256i o2 = _mm256_permute2x128_si256(t0, t2, 0x31); /* board 2: words g..g+3 */
+        __m256i o3 = _mm256_permute2x128_si256(t1, t3, 0x31); /* board 3: words g..g+3 */
+
+        _mm256_storeu_si256((__m256i *)(out2048 + 0 * 512 + g * 8), o0);
+        _mm256_storeu_si256((__m256i *)(out2048 + 1 * 512 + g * 8), o1);
+        _mm256_storeu_si256((__m256i *)(out2048 + 2 * 512 + g * 8), o2);
+        _mm256_storeu_si256((__m256i *)(out2048 + 3 * 512 + g * 8), o3);
+    }
+}
+#endif
+
+static void caissa4096_xor_parallel(uint8_t *buf, size_t len, const uint64_t key4[4], const uint64_t nonce2[2], uint64_t start_ctr, int rounds, int use_openmp) {
+    size_t groups = len / 2048;
+#if defined(__AVX2__)
+    if (use_openmp) {
+        #pragma omp parallel for schedule(static)
+        for (long long g = 0; g < (long long)groups; g++) {
+            uint8_t ks[2048];
+            caissa4096_block4x_avx2(key4, nonce2, start_ctr + (uint64_t)g * 4ULL, ks, rounds);
+            uint8_t *p = buf + (size_t)g * 2048;
+            for (int i = 0; i < 2048; i += 32) {
+                __m256i d = _mm256_loadu_si256((const __m256i *)(p + i));
+                __m256i k = _mm256_loadu_si256((const __m256i *)(ks + i));
+                _mm256_storeu_si256((__m256i *)(p + i), _mm256_xor_si256(d, k));
+            }
+        }
+    } else {
+        uint8_t ks[2048];
+        for (size_t g = 0; g < groups; g++) {
+            caissa4096_block4x_avx2(key4, nonce2, start_ctr + (uint64_t)g * 4ULL, ks, rounds);
+            uint8_t *p = buf + g * 2048;
+            for (int i = 0; i < 2048; i += 32) {
+                __m256i d = _mm256_loadu_si256((const __m256i *)(p + i));
+                __m256i k = _mm256_loadu_si256((const __m256i *)(ks + i));
+                _mm256_storeu_si256((__m256i *)(p + i), _mm256_xor_si256(d, k));
+            }
+        }
+    }
+#else
+    (void)use_openmp;
+    groups = 0;
+#endif
+    size_t off = groups * 2048;
+    uint64_t ctr = start_ctr + (uint64_t)groups * 4ULL;
+    uint8_t tail[512];
+    while (off < len) {
+        caissa4096_block_scalar(key4, nonce2, ctr++, tail, rounds);
+        size_t take = (len - off < 512) ? (len - off) : 512;
+        for (size_t i = 0; i < take; i++) buf[off + i] ^= tail[i];
+        off += take;
+    }
+}
+
+#endif /* CAISSA4096_H */
