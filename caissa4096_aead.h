@@ -360,4 +360,152 @@ static int caissa4096_siv_decrypt(const uint8_t key32[32], const uint8_t syn_non
     return caissa4096_aead_decrypt(key32, syn_nonce16, aad, aad_len, buf, len, expected_tag32);
 }
 
+/* ============================================================================
+ * 8-Lane Merkle-Sponge MAC & SIV (Domain 0xCA155A409608 — 2048 B/perm AVX-512!)
+ * Bit-for-bit identical between AVX-512 (__m512i), AVX2, NEON, WASM, & Scalar.
+ * ============================================================================ */
+static inline void caissa4096_mac8x_r(const uint8_t key32[32], const uint8_t nonce16[16],
+                               const uint8_t *aad, size_t aad_len,
+                               const uint8_t *data, size_t data_len,
+                               uint8_t tag32[32], int rounds) {
+    uint64_t lane[8][64];
+    memset(lane, 0, sizeof(lane));
+    uint64_t k0 = caissa_load_le64(key32 + 0),  k1 = caissa_load_le64(key32 + 8);
+    uint64_t k2 = caissa_load_le64(key32 + 16), k3 = caissa_load_le64(key32 + 24);
+    uint64_t n0 = caissa_load_le64(nonce16 + 0), n1 = caissa_load_le64(nonce16 + 8);
+
+    for (int l = 0; l < 8; l++) {
+        lane[l][0] = k0; lane[l][1] = k1; lane[l][2] = k2; lane[l][3] = k3;
+        lane[l][4] = n0; lane[l][5] = n1;
+        lane[l][32] = 0xCA155A409608ULL; /* 8-lane Merkle-Sponge domain separator */
+        lane[l][33] = (uint64_t)aad_len;
+        lane[l][34] = (uint64_t)data_len;
+        lane[l][35] = (uint64_t)l;
+    }
+
+#if defined(__AVX512F__)
+    {
+        __m512i s[64];
+        for (int i = 0; i < 64; i++)
+            s[i] = _mm512_set_epi64(
+                (long long)lane[7][i], (long long)lane[6][i], (long long)lane[5][i], (long long)lane[4][i],
+                (long long)lane[3][i], (long long)lane[2][i], (long long)lane[1][i], (long long)lane[0][i]);
+        caissa4096_permute8x_avx512(s, rounds);
+        for (int i = 0; i < 64; i++) {
+            uint64_t tmp[8];
+            _mm512_storeu_si512(tmp, s[i]);
+            for (int l = 0; l < 8; l++) lane[l][i] = tmp[l];
+        }
+        caissa_zeroize(s, sizeof(s));
+    }
+#else
+    for (int l = 0; l < 8; l++) caissa4096_permute_scalar(lane[l], rounds);
+#endif
+
+    size_t off = 0;
+    while (aad_len - off >= CAISSA4096_RATE_BYTES) {
+        caissa4096_xor_rate_le(lane[0], aad + off, CAISSA4096_RATE_BYTES);
+        caissa4096_permute_scalar(lane[0], rounds);
+        off += CAISSA4096_RATE_BYTES;
+    }
+    if (aad_len > 0) {
+        uint8_t pad[CAISSA4096_RATE_BYTES];
+        memset(pad, 0, sizeof(pad));
+        memcpy(pad, aad + off, aad_len - off);
+        pad[aad_len - off] ^= 0x80u;
+        caissa4096_xor_rate_le(lane[0], pad, CAISSA4096_RATE_BYTES);
+        caissa4096_permute_scalar(lane[0], rounds);
+        caissa_zeroize(pad, sizeof(pad));
+    }
+    lane[0][63] ^= 1ULL;
+
+    off = 0;
+    const size_t stripe = CAISSA4096_RATE_BYTES * 8; /* 2048 bytes per AVX-512 call! */
+#if defined(__AVX512F__)
+    if (data_len >= stripe) {
+        __m512i s[64];
+        for (int i = 0; i < 64; i++)
+            s[i] = _mm512_set_epi64(
+                (long long)lane[7][i], (long long)lane[6][i], (long long)lane[5][i], (long long)lane[4][i],
+                (long long)lane[3][i], (long long)lane[2][i], (long long)lane[1][i], (long long)lane[0][i]);
+        while (data_len - off >= stripe) {
+            for (int i = 0; i < 32; i++) {
+                size_t boff = (size_t)i * 8;
+                __m512i d = _mm512_set_epi64(
+                    (long long)caissa_load_le64(data + off + 7 * 256 + boff),
+                    (long long)caissa_load_le64(data + off + 6 * 256 + boff),
+                    (long long)caissa_load_le64(data + off + 5 * 256 + boff),
+                    (long long)caissa_load_le64(data + off + 4 * 256 + boff),
+                    (long long)caissa_load_le64(data + off + 3 * 256 + boff),
+                    (long long)caissa_load_le64(data + off + 2 * 256 + boff),
+                    (long long)caissa_load_le64(data + off + 1 * 256 + boff),
+                    (long long)caissa_load_le64(data + off + 0 * 256 + boff));
+                s[i] = _mm512_xor_si512(s[i], d);
+            }
+            caissa4096_permute8x_avx512(s, rounds);
+            off += stripe;
+        }
+        for (int i = 0; i < 64; i++) {
+            uint64_t tmp[8];
+            _mm512_storeu_si512(tmp, s[i]);
+            for (int l = 0; l < 8; l++) lane[l][i] = tmp[l];
+        }
+        caissa_zeroize(s, sizeof(s));
+    }
+#else
+    while (data_len - off >= stripe) {
+        for (int l = 0; l < 8; l++) {
+            caissa4096_xor_rate_le(lane[l], data + off + (size_t)l * CAISSA4096_RATE_BYTES, CAISSA4096_RATE_BYTES);
+            caissa4096_permute_scalar(lane[l], rounds);
+        }
+        off += stripe;
+    }
+#endif
+
+    int lidx = 0;
+    while (data_len - off >= CAISSA4096_RATE_BYTES) {
+        caissa4096_xor_rate_le(lane[lidx], data + off, CAISSA4096_RATE_BYTES);
+        caissa4096_permute_scalar(lane[lidx], rounds);
+        off += CAISSA4096_RATE_BYTES;
+        lidx = (lidx + 1) & 7;
+    }
+    {
+        uint8_t pad[CAISSA4096_RATE_BYTES];
+        memset(pad, 0, sizeof(pad));
+        if (data_len > off) memcpy(pad, data + off, data_len - off);
+        pad[data_len - off] ^= 0x80u;
+        caissa4096_xor_rate_le(lane[lidx], pad, CAISSA4096_RATE_BYTES);
+        caissa_zeroize(pad, sizeof(pad));
+    }
+
+    for (int l = 1; l < 8; l++) {
+        caissa4096_permute_scalar(lane[0], rounds);
+        for (int i = 0; i < 32; i++) lane[0][i] ^= lane[l][i];
+    }
+    lane[0][32] ^= k0; lane[0][33] ^= k1; lane[0][34] ^= k2; lane[0][35] ^= k3;
+    caissa4096_permute_scalar(lane[0], rounds);
+    caissa4096_extract_le(lane[0], tag32, 32);
+    caissa_zeroize(lane, sizeof(lane));
+}
+
+static inline void caissa4096_siv8x_encrypt_r(const uint8_t key32[32], const uint8_t user_nonce16[16],
+                                              const uint8_t *aad, size_t aad_len,
+                                              uint8_t *buf, size_t len,
+                                              uint8_t out_syn_nonce16[16], uint8_t out_tag32[32],
+                                              int rounds) {
+    uint8_t ek[32], mk[32], siv_mac[32];
+    uint64_t k4[4], n2[2];
+    caissa4096_split_keys(key32, user_nonce16, ek, mk);
+    caissa4096_mac8x_r(mk, user_nonce16, aad, aad_len, buf, len, siv_mac, rounds);
+    memcpy(out_syn_nonce16, siv_mac, 16);
+    caissa4096_split_keys(key32, out_syn_nonce16, ek, mk);
+    for (int i = 0; i < 4; i++) k4[i] = caissa_load_le64(ek + i * 8);
+    n2[0] = caissa_load_le64(out_syn_nonce16); n2[1] = caissa_load_le64(out_syn_nonce16 + 8);
+    caissa4096_xor_parallel(buf, len, k4, n2, 0, rounds, 0);
+    caissa4096_mac8x_r(mk, out_syn_nonce16, aad, aad_len, buf, len, out_tag32, rounds);
+    caissa_zeroize(ek, sizeof(ek)); caissa_zeroize(mk, sizeof(mk));
+    caissa_zeroize(k4, sizeof(k4)); caissa_zeroize(n2, sizeof(n2));
+    caissa_zeroize(siv_mac, sizeof(siv_mac));
+}
+
 #endif /* CAISSA4096_AEAD_H */
