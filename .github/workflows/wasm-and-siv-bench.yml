@@ -62,6 +62,10 @@ jobs:
           uname -m
           lscpu | grep -E "Model name|CPU\(s\):" | head -n 2 || true
           gcc -O3 -std=gnu99 -march=native -I. bench_siv_and_portable.c -lcrypto -o bench_siv
+          gcc -O3 -std=gnu99 -march=native -Wall -Wextra -Werror -Wno-unknown-pragmas -I. test_simd_equiv.c -o test_simd_equiv
+
+      - name: Run SIMD Equivalence & Wycheproof-Style SIV Audit
+        run: ./test_simd_equiv
 
       - name: Run Native Benchmark (HW defaults)
         run: ./bench_siv
