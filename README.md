@@ -15,6 +15,9 @@ Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zer
 [![crates.io](https://img.shields.io/crates/v/caissa-2048?label=crates.io&color=dea584)](https://crates.io/crates/caissa-2048)
 [![License](https://img.shields.io/badge/License-AGPLv3%20%2F%20Commercial-orange)](LICENSE)
 
+> **⚠️ EXPERIMENTAL RESEARCH CIPHER — DO NOT USE FOR REAL PRODUCTION DATA**
+> This suite has **not** undergone independent third-party cryptanalysis. Statistical suites (TestU01/PractRand), fuzzing, Valgrind CT, and component Z3 proofs verify code quality and diffusion—**not** cryptographic security against attacks. For real production data today, use battle-tested standards (**AES-GCM / AES-GCM-SIV**, **ChaCha20-Poly1305**, **SHA-3**, **BLAKE3**). See [DESIGN_RATIONALE.md](DESIGN_RATIONALE.md) and [CRYPTANALYSIS_CHALLENGE.md](CRYPTANALYSIS_CHALLENGE.md).
+
 - **Official Whitepaper (Zenodo DOI):** https://doi.org/10.5281/zenodo.25724626
 - **Live Interactive Browser Sandbox & KAT Verifier:** https://ahmed69boukhrouf-crypto.github.io/caissa-2048/
 - **Product Hunt:** https://www.producthunt.com/products/caissa-2048
