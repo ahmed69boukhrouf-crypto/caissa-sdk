@@ -123,13 +123,23 @@ static void caissa4096_aead_encrypt(const uint8_t key32[32], const uint8_t nonce
 }
 
 /* 100% Pure CAISSA-4096 AEAD Decrypt (verifies 256-bit tag in constant time BEFORE decrypting!) */
+#ifdef CAISSA_VALGRIND_CT
+#include <valgrind/memcheck.h>
+#define CAISSA_DECLASSIFY(p, sz) VALGRIND_MAKE_MEM_DEFINED((p), (sz))
+#else
+#define CAISSA_DECLASSIFY(p, sz) ((void)0)
+#endif
+
 static int caissa4096_aead_decrypt(const uint8_t key32[32], const uint8_t nonce16[16],
                                    const uint8_t *aad, size_t aad_len,
                                    uint8_t *buf, size_t len, const uint8_t expected_tag32[32]) {
     uint8_t ek[32], mk[32], computed[32];
     caissa4096_split_keys(key32, nonce16, ek, mk);
     caissa4096_mac(mk, nonce16, aad, aad_len, buf, len, computed);
-    if (!caissa4096_ct_equal32(computed, expected_tag32)) return 0;
+    int tag_ok = caissa4096_ct_equal32(computed, expected_tag32);
+    /* Declassify ONLY the single final pass/fail boolean after constant-time 256-bit compare (BoringSSL standard) */
+    CAISSA_DECLASSIFY(&tag_ok, sizeof(tag_ok));
+    if (!tag_ok) return 0;
     uint64_t k4[4], n2[2];
     memcpy(k4, ek, 32); memcpy(n2, nonce16, 16);
     caissa4096_xor_parallel(buf, len, k4, n2, 0, CAISSA4096_ROUNDS, 0);
