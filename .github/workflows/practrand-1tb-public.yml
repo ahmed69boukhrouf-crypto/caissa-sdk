@@ -1,0 +1,74 @@
+name: Public PractRand v0.95 — 1 TB Endurance Run (CAISSA-4096)
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "PractRand data limit (256GB, 512GB, 1TB)"
+        required: false
+        default: "1TB"
+        type: choice
+        options:
+          - 256GB
+          - 512GB
+          - 1TB
+
+jobs:
+  practrand-1tb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout public SDK
+        uses: actions/checkout@v7
+
+      - name: Build direct C99 CAISSA-4096 SIMD stream generator
+        run: |
+          cat << 'EOF' > stream_4096.c
+          #include "caissa4096.h"
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <string.h>
+          #include <unistd.h>
+          int main(void) {
+              const size_t chunk = 4 * 1024 * 1024;
+              uint8_t *buf = (uint8_t *)malloc(chunk);
+              if (!buf) return 1;
+              uint64_t k[4] = { 0x0123456789ABCDEFULL, 0xFEDCBA9876543210ULL,
+                                0xCA155A40962026ULL,   0x55AA55AA55AA55AAULL };
+              uint64_t n[2] = { 0x1122334455667788ULL, 0x99AABBCCDDEEFF00ULL };
+              uint64_t ctr = 0;
+              for (;;) {
+                  memset(buf, 0, chunk);
+                  caissa4096_xor_parallel(buf, chunk, k, n, ctr, CAISSA4096_FAST_ROUNDS, 0);
+                  ctr += chunk / 512;
+                  size_t off = 0;
+                  while (off < chunk) {
+                      ssize_t w = write(STDOUT_FILENO, buf + off, chunk - off);
+                      if (w <= 0) { free(buf); return 0; }
+                      off += (size_t)w;
+                  }
+              }
+          }
+          EOF
+          gcc -O3 -std=gnu99 -march=native -I. stream_4096.c -o stream_4096
+
+      - name: Download & compile PractRand v0.95
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq g++ unzip curl
+          curl -fsSL "https://downloads.sourceforge.net/project/pracrand/PractRand-pre0.95.zip" -o practrand.zip
+          unzip -q practrand.zip -d practrand
+          cd practrand
+          g++ -O3 -std=c++11 -Iinclude -pthread \
+            src/*.cpp src/RNGs/*.cpp src/RNGs/other/*.cpp tools/RNG_test.cpp \
+            -o RNG_test
+
+      - name: Run Public PractRand v0.95 Endurance Stream
+        run: |
+          LIMIT="${{ github.event.inputs.limit || '1TB' }}"
+          echo "=== Starting Public PractRand v0.95 stdin64 -tlmax ${LIMIT} on CAISSA-4096 (8r SIMD) ==="
+          lscpu | grep -E "Model name|CPU\(s\):" | head -n 2 || true
+          set +o pipefail
+          ./stream_4096 | ./practrand/RNG_test stdin64 -tlmax "${LIMIT}" -multithreaded
+          RC=${PIPESTATUS[1]}
+          echo "PractRand finished with exit code: $RC"
+          exit $RC
