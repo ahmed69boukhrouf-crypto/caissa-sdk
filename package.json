@@ -1,6 +1,6 @@
 {
   "name": "caissa-2048",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "description": "CAISSA-2048 & 4096 Pure v2.1 — experimental zero-dep toroidal ARX-Chi JS & 19 KB WASM SIV library (DOI: 10.5281/zenodo.25724626)",
   "type": "module",
   "main": "caissa2048.mjs",
