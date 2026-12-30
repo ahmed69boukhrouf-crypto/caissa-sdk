@@ -13,6 +13,9 @@ on:
           - 512GB
           - 1TB
 
+permissions:
+  contents: read
+
 jobs:
   practrand-1tb:
     runs-on: ubuntu-latest
