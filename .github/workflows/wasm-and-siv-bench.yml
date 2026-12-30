@@ -11,6 +11,9 @@ on:
       - "bench_siv_and_portable.c"
       - ".github/workflows/wasm-and-siv-bench.yml"
 
+permissions:
+  contents: read
+
 jobs:
   wasm-build-and-test:
     runs-on: ubuntu-latest
