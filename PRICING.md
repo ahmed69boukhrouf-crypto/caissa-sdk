@@ -17,3 +17,10 @@
 - *(Self-serve checkout via Polar.sh / Gumroad / Lemon Squeezy will be linked here once enabled by the maintainer.)*
 
 > **Mandatory Disclosure:** CAISSA-2048 & CAISSA-4096 have **not** yet undergone a paid third-party cryptanalytic audit. Commercial licensees should conduct an independent cryptographic review before deploying to regulated or life-safety production workloads.
+
+---
+
+## License Delivery, Anti-Chargeback & Full IP Acquisition Policy
+- **Instant Delivery:** Upon checkout via [Ko-fi](https://ko-fi.com/caissacrypto/shop), a personalized Commercial License Certificate is issued by email from `ahmed69boukhrouf@gmail.com`.
+- **Non-Refundable & Automatic Revocation:** Commercial license grants are digital legal grants and are non-refundable once issued. Any chargeback or payment reversal **automatically revokes** the commercial license, reverting all usage immediately to `AGPL-3.0-only`.
+- **Full IP Acquisition ($1,500–,900+):** Full repository/IP transfer is conducted exclusively via **Escrow.com** (never via reversible peer-to-peer transfers) to protect both buyer and seller.
