@@ -18,6 +18,8 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq build-essential autoconf automake libtool git
           git clone --depth 1 https://github.com/umontreal-simul/TestU01-2009.git /tmp/testu01
           cd /tmp/testu01
+          chmod +x configure install-sh missing depcomp mkinstalldirs 2>/dev/null || true
+          find . -name '*.sh' -exec chmod +x {} + 2>/dev/null || true
           ./configure CFLAGS="-O2 -std=gnu89" --prefix=/tmp/testu01-inst >/dev/null
           make AUTOCONF=: AUTOHEADER=: AUTOMAKE=: ACLOCAL=: -j4 >/dev/null
           make AUTOCONF=: AUTOHEADER=: AUTOMAKE=: ACLOCAL=: install >/dev/null
