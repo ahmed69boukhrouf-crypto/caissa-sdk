@@ -1,0 +1,27 @@
+name: Static Analysis (cppcheck)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cppcheck:
+    name: "cppcheck Static Vulnerability & Bug Analysis"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install & Run cppcheck
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq cppcheck
+          cppcheck --version
+          cppcheck --enable=warning,performance,portability --std=c99 \
+            --inline-suppr --error-exitcode=1 \
+            --suppress=missingIncludeSystem \
+            caissa2048.h caissa4096.h caissa4096_aead.h caissa4096_wasm.c test_aead_ct.c test_simd_equiv.c
+          echo "### cppcheck Static Analysis: PASS (0 warnings/errors)" >> "$GITHUB_STEP_SUMMARY"
