@@ -1,6 +1,6 @@
 [package]
 name = "caissa-2048"
-version = "2.1.1"
+version = "2.1.2"
 edition = "2021"
 description = "CAISSA-2048 Pure v2.1 — experimental zero-dependency toroidal ARX-Chi library & CLI (DOI: 10.5281/zenodo.25724626)"
 license = "AGPL-3.0-only"
