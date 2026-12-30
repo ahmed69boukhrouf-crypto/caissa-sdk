@@ -6,6 +6,9 @@ Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zer
 [![CI](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/verify.yml/badge.svg)](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/verify.yml)
 [![Public Audit](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/public-audit.yml/badge.svg)](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/public-audit.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/ahmed69boukhrouf-crypto/caissa-sdk/badge)](https://scorecard.dev/viewer/?uri=github.com/ahmed69boukhrouf-crypto/caissa-sdk)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/19097/badge)](https://www.bestpractices.dev/projects/19097)
+[![NIST SP 800-22](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/nist-sp800-22.yml/badge.svg)](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/nist-sp800-22.yml)
+[![cppcheck](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/static-analysis-cppcheck.yml/badge.svg)](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/static-analysis-cppcheck.yml)
 [![DOI](https://img.shields.io/badge/Zenodo%20DOI-10.5281%2Fzenodo.25724626-blue)](https://doi.org/10.5281/zenodo.25724626)
 [![Throughput](https://img.shields.io/badge/C99%20AVX2-1%2C631.3%20MB%2Fs-brightgreen)](#verified-benchmarks--security-audits)
 [![TestU01 BigCrush](https://img.shields.io/badge/TestU01%20BigCrush-160%2F160%20PASSED-brightgreen)](#verified-benchmarks--security-audits)
@@ -20,13 +23,15 @@ Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zer
 > **⚠️ EXPERIMENTAL RESEARCH CIPHER — DO NOT USE FOR REAL PRODUCTION DATA**
 > This suite has **not** undergone independent third-party cryptanalysis. Statistical suites (TestU01/PractRand), fuzzing, Valgrind CT, and component Z3 proofs verify code quality and diffusion—**not** cryptographic security against attacks. For real production data today, use battle-tested standards (**AES-GCM / AES-GCM-SIV**, **ChaCha20-Poly1305**, **SHA-3**, **BLAKE3**). See [DESIGN_RATIONALE.md](DESIGN_RATIONALE.md) and [CRYPTANALYSIS_CHALLENGE.md](CRYPTANALYSIS_CHALLENGE.md).
 
-- **Official Whitepaper (Zenodo DOI):** https://doi.org/10.5281/zenodo.25724626
+- **CAISSA Vault (Free 100% Offline PWA Encryptor — Hybrid + Self-Decrypting `.html` Capsules):** https://ahmed69boukhrouf-crypto.github.io/caissa-2048/vault.html
+- **Live Interactive Locked Capsule Demo (Passphrase `CAISSA2026`):** https://ahmed69boukhrouf-crypto.github.io/caissa-2048/try-capsule.html
+- **Instant Commercial License Checkout (`$99` Indie / `$499` Enterprise White-Label):** https://ko-fi.com/caissacrypto/shop
+- **Official Whitepaper (Zenodo DOI):** https://doi.org/10.5281/zenodo.25724626 (submitted to IACR ePrint `xxxx/114899` & SUPERCOP)
 - **Live Interactive Browser Sandbox & KAT Verifier:** https://ahmed69boukhrouf-crypto.github.io/caissa-2048/
-- **Product Hunt:** https://www.producthunt.com/products/caissa-2048
-- **Enterprise Data Room & Due Diligence:** [DATA_ROOM.md](DATA_ROOM.md)
+- **API Reference & Contributor Guide:** [API.md](API.md) &bull; [CONTRIBUTING.md](CONTRIBUTING.md)
+- **Enterprise Data Room & Due Diligence:** [DATA_ROOM.md](DATA_ROOM.md) &bull; [PRICING.md](PRICING.md)
 - **Open Reduced-Round Cryptanalysis Challenge:** [CRYPTANALYSIS_CHALLENGE.md](CRYPTANALYSIS_CHALLENGE.md)
-- **Commercial Pricing Tiers:** [PRICING.md](PRICING.md) (Indie `$99` / Startup `$499/yr` / Enterprise NDA)
-- **Commercial Licensing / IP Acquisition (NDA):** `ahmed69boukhrouf@gmail.com`
+- **Commercial Licensing / Full IP Acquisition (`Escrow.com`):** `ahmed69boukhrouf@gmail.com`
 
 ---
 
