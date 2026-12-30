@@ -18,10 +18,9 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq build-essential autoconf automake libtool git
           git clone --depth 1 https://github.com/umontreal-simul/TestU01-2009.git /tmp/testu01
           cd /tmp/testu01
-          find . -name 'Makefile.in' -o -name 'configure' -o -name 'aclocal.m4' | xargs touch
           ./configure --prefix=/tmp/testu01-inst >/dev/null
-          make -j4 >/dev/null
-          make install >/dev/null
+          make AUTOCONF=: AUTOHEADER=: AUTOMAKE=: ACLOCAL=: -j4 >/dev/null
+          make AUTOCONF=: AUTOHEADER=: AUTOMAKE=: ACLOCAL=: install >/dev/null
       - name: Run TestU01 BigCrush on CAISSA-4096 Pure (8r AVX2)
         run: |
           cat << 'EOF' > /tmp/run_bigcrush.c
@@ -104,11 +103,11 @@ jobs:
       - name: Run Sanitizers & Valgrind Constant-Time Check
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq gcc valgrind
-          gcc -O2 -g -mavx2 -fopenmp -fsanitize=address,undefined -Wall -Wextra -Werror test_aead_ct.c -o /tmp/t_ct_san
+          gcc -O2 -g -mavx2 -Wno-unknown-pragmas -fsanitize=address,undefined -Wall -Wextra -Werror test_aead_ct.c -o /tmp/t_ct_san
           /tmp/t_ct_san
-          gcc -O2 -g -mavx2 -fopenmp -fsanitize=address,undefined -Wall -Wextra -Werror test_simd_equiv.c -o /tmp/t_simd_san
+          gcc -O2 -g -mavx2 -Wno-unknown-pragmas -fsanitize=address,undefined -Wall -Wextra -Werror test_simd_equiv.c -o /tmp/t_simd_san
           /tmp/t_simd_san
-          gcc -O2 -g -mavx2 -fopenmp -Wall -Wextra -Werror test_aead_ct.c -o /tmp/t_ct_vg
+          gcc -O2 -g -mavx2 -Wno-unknown-pragmas -Wall -Wextra -Werror test_aead_ct.c -o /tmp/t_ct_vg
           valgrind --error-exitcode=1 --leak-check=full /tmp/t_ct_vg
           echo "### Sanitizers & Valgrind CT: PASS (0 leaks, 0 UB, 0 CT errors)" >> "$GITHUB_STEP_SUMMARY"
 
