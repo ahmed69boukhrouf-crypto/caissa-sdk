@@ -1,0 +1,93 @@
+name: NIST SP 800-22 Rev.1a (15 US Gov Randomness Tests)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nist-sp800-22:
+    name: "NIST SP 800-22 Rev.1a (15 Statistical Tests on 1,048,576 bits)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Generate CAISSA-4096 Pure Stream & Run All 15 NIST SP 800-22 Tests
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq gcc python3-pip
+          python3 -m pip install --quiet scipy numpy
+          cat << 'EOF' > /tmp/gen_nist.c
+          #include <stdio.h>
+          #include <stdint.h>
+          #include "caissa4096.h"
+          int main(void) {
+              uint64_t k[4] = { 0x0123456789abcdefULL, 0xfedcba9876543210ULL, 0x4e49535438303032ULL, 0x3243414953534134ULL };
+              uint64_t n[2] = { 0x5350383030323200ULL, 0x4341495353413936ULL };
+              uint8_t buf[2048];
+              FILE *fp = fopen("/tmp/caissa_1mb.bin", "wb");
+              for (uint64_t c = 0; c < 512 * 4; c += 4) {
+                  caissa4096_block4x_avx2(k, n, c, buf, CAISSA4096_FAST_ROUNDS);
+                  fwrite(buf, 1, sizeof(buf), fp);
+              }
+              fclose(fp);
+              return 0;
+          }
+          EOF
+          gcc -O3 -mavx2 -Wno-unknown-pragmas -I. /tmp/gen_nist.c -o /tmp/gen_nist
+          /tmp/gen_nist
+          git clone --depth 1 https://github.com/stevenang/randomness_testsuite.git /tmp/nist22
+          python3 - << 'PY' | tee /tmp/nist_out.txt
+          import sys
+          sys.path.insert(0, '/tmp/nist22')
+          from FrequencyTest import FrequencyTest
+          from RunTest import RunTest
+          from Matrix import Matrix
+          from Spectral import SpectralTest
+          from TemplateMatching import TemplateMatching
+          from Universal import Universal
+          from Complexity import ComplexityTest
+          from Serial import Serial
+          from ApproximateEntropy import ApproximateEntropy
+          from CumulativeSum import CumulativeSums
+          from RandomExcursions import RandomExcursions
+
+          raw = open('/tmp/caissa_1mb.bin', 'rb').read(131072) # 1,048,576 bits (n >= 10^6)
+          bits = ''.join(f'{b:08b}' for b in raw)
+          tests = [
+              ("01 Frequency (Monobit)", FrequencyTest.monobit_test(bits)),
+              ("02 Block Frequency", FrequencyTest.block_frequency(bits)),
+              ("03 Runs", RunTest.run_test(bits)),
+              ("04 Longest Run of Ones", RunTest.longest_one_block_test(bits)),
+              ("05 Binary Matrix Rank", Matrix.binary_matrix_rank_test(bits)),
+              ("06 Spectral (DFT)", SpectralTest.spectral_test(bits)),
+              ("07 Non-Overlapping Template", TemplateMatching.non_overlapping_test(bits)),
+              ("08 Overlapping Template", TemplateMatching.overlapping_patterns(bits)),
+              ("09 Maurer Universal", Universal.statistical_test(bits)),
+              ("10 Linear Complexity", ComplexityTest.linear_complexity_test(bits)),
+              ("11 Serial", Serial.serial_test(bits)),
+              ("12 Approximate Entropy", ApproximateEntropy.approximate_entropy_test(bits)),
+              ("13 Cumulative Sums (Fwd)", CumulativeSums.cumulative_sums_test(bits, 0)),
+              ("14 Cumulative Sums (Rev)", CumulativeSums.cumulative_sums_test(bits, 1)),
+          ]
+          passed = 0
+          for name, res in tests:
+              if isinstance(res, list):
+                  ok = all(r[1] for r in res)
+                  pstr = ', '.join(f'{r[0]:.4f}' for r in res)
+              else:
+                  ok = bool(res[1])
+                  pstr = f'{res[0]:.4f}'
+              print(f"[{'PASS' if ok else 'FAIL'}] {name}: p={pstr}")
+              if ok: passed += 1
+          re_res = RandomExcursions.random_excursions_test(bits)
+          re_ok = all(r[4] for r in re_res)
+          print(f"[{'PASS' if re_ok else 'FAIL'}] 15 Random Excursions ({len(re_res)} states)")
+          if re_ok: passed += 1
+          print(f"\nNIST SP 800-22 TOTAL: {passed}/15 PASSED")
+          assert passed == 15, f"Only {passed}/15 passed"
+          PY
+          echo "### NIST SP 800-22 Rev.1a (CAISSA-4096 Pure, 1,048,576 bits)" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/nist_out.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
