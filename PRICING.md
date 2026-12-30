@@ -1,3 +1,5 @@
+> **Instant Commercial Checkout (PayPal / Card, 0% markup):** [Indie License (\)](https://ko-fi.com/s/d65cbc2fdf) &bull; [Enterprise License (\)](https://ko-fi.com/s/3a62de7d2b) &bull; [All Licenses](https://ko-fi.com/caissacrypto/shop)
+
 # CAISSA-2048 & CAISSA-4096 — Commercial Licensing & Pricing
 
 `caissa-sdk` is **dual-licensed**: free for open-source/academic research under **GNU AGPLv3**, or available under a **Commercial License** for closed-source / proprietary / embedded / SaaS products.
