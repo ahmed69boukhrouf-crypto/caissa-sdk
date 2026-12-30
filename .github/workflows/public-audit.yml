@@ -11,6 +11,9 @@ on:
       - "z3_proof.py"
       - ".github/workflows/public-audit.yml"
 
+permissions:
+  contents: read
+
 jobs:
   public-audit:
     runs-on: ubuntu-latest
