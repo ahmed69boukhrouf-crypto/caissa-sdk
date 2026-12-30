@@ -70,3 +70,49 @@ CAISSA_EXPORT int caissa_wasm_siv_decrypt(const uint8_t *key32, const uint8_t *s
                                           uint8_t *buf, size_t len, const uint8_t *tag32) {
     return caissa4096_siv_decrypt(key32, syn_nonce16, aad, aad_len, buf, len, tag32);
 }
+
+/* Zero-Escape In-WASM Iterated Sponge KDF + SIV:
+ * Derives 32-byte key from (pass || salt) inside WASM linear memory, executes SIV,
+ * and zeroizes the derived key BEFORE returning to JavaScript (key never touches JS heap!). */
+static void caissa_wasm_kdf_internal(const uint8_t *pass, size_t pass_len,
+                                     const uint8_t salt16[16], uint32_t iters,
+                                     uint8_t out_key32[32]) {
+    uint8_t init_buf[80];
+    size_t cap = pass_len < 64 ? pass_len : 64;
+    memcpy(init_buf, salt16, 16);
+    if (cap > 0) memcpy(init_buf + 16, pass, cap);
+    caissa4096_hash(init_buf, 16 + cap, out_key32, 32);
+    if (iters < 1) iters = 1;
+    uint8_t iter_buf[48];
+    memcpy(iter_buf, salt16, 16);
+    for (uint32_t i = 0; i < iters; i++) {
+        memcpy(iter_buf + 16, out_key32, 32);
+        caissa4096_hash(iter_buf, 48, out_key32, 32);
+    }
+    caissa_zeroize(init_buf, sizeof(init_buf));
+    caissa_zeroize(iter_buf, sizeof(iter_buf));
+}
+
+CAISSA_EXPORT void caissa_wasm_pass_siv_encrypt(const uint8_t *pass, size_t pass_len,
+                                                const uint8_t *salt16, uint32_t iters,
+                                                const uint8_t *nonce16,
+                                                const uint8_t *aad, size_t aad_len,
+                                                uint8_t *buf, size_t len,
+                                                uint8_t *out_syn_nonce16, uint8_t *out_tag32) {
+    uint8_t key32[32];
+    caissa_wasm_kdf_internal(pass, pass_len, salt16, iters, key32);
+    caissa4096_siv_encrypt(key32, nonce16, aad, aad_len, buf, len, out_syn_nonce16, out_tag32);
+    caissa_zeroize(key32, sizeof(key32));
+}
+
+CAISSA_EXPORT int caissa_wasm_pass_siv_decrypt(const uint8_t *pass, size_t pass_len,
+                                               const uint8_t *salt16, uint32_t iters,
+                                               const uint8_t *syn_nonce16,
+                                               const uint8_t *aad, size_t aad_len,
+                                               uint8_t *buf, size_t len, const uint8_t *tag32) {
+    uint8_t key32[32];
+    caissa_wasm_kdf_internal(pass, pass_len, salt16, iters, key32);
+    int ok = caissa4096_siv_decrypt(key32, syn_nonce16, aad, aad_len, buf, len, tag32);
+    caissa_zeroize(key32, sizeof(key32));
+    return ok;
+}
