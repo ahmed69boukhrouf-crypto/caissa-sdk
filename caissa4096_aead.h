@@ -11,11 +11,13 @@
 #define CAISSA4096_RATE_BYTES 256  /* 2048-bit Rate, 2048-bit Hidden Capacity */
 #define CAISSA4096_TAG_BYTES  32   /* 256-bit Authentication Tag */
 
-/* Constant-time 32-byte tag comparison (zero secret-dependent branches!) */
+/* Constant-time 32-byte tag comparison with compiler optimization barrier
+ * (prevents LLVM/GCC -O3 and wasm32 backends from introducing secret branches!) */
 static int caissa4096_ct_equal32(const uint8_t a[32], const uint8_t b[32]) {
-    uint8_t diff = 0;
-    for (int i = 0; i < 32; i++) diff |= (uint8_t)(a[i] ^ b[i]);
-    return (int)(((uint32_t)(diff - 1u)) >> 31);
+    volatile uint8_t diff = 0;
+    for (int i = 0; i < 32; i++) diff = (uint8_t)(diff | (uint8_t)(a[i] ^ b[i]));
+    uint32_t d = (uint32_t)diff;
+    return (int)(((d - 1u)) >> 31);
 }
 
 static inline void caissa4096_xor_rate_le(uint64_t state[64], const uint8_t *blk, size_t nbytes) {
