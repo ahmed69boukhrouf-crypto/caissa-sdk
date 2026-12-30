@@ -107,7 +107,7 @@ jobs:
           /tmp/t_ct_san
           gcc -O2 -g -mavx2 -Wno-unknown-pragmas -fsanitize=address,undefined -Wall -Wextra -Werror test_simd_equiv.c -o /tmp/t_simd_san
           /tmp/t_simd_san
-          gcc -O2 -g -mavx2 -Wno-unknown-pragmas -Wall -Wextra -Werror test_aead_ct.c -o /tmp/t_ct_vg
+          gcc -O2 -g -mavx2 -Wno-unknown-pragmas -DCAISSA_VALGRIND_CT -Wall -Wextra -Werror test_aead_ct.c -o /tmp/t_ct_vg
           valgrind --error-exitcode=1 --leak-check=full /tmp/t_ct_vg
           echo "### Sanitizers & Valgrind CT: PASS (0 leaks, 0 UB, 0 CT errors)" >> "$GITHUB_STEP_SUMMARY"
 
