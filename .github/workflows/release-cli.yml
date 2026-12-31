@@ -1,0 +1,71 @@
+name: Build & Attest Signed Native caissa-cli Releases
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+    paths:
+      - "caissa_cli.c"
+      - "caissa4096.h"
+      - "caissa4096_aead.h"
+      - "caissa_argon2id.h"
+      - ".github/workflows/release-cli.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-cli:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact: caissa-cli-linux-x86_64
+            bin: caissa-cli-linux-x86_64
+          - os: macos-latest
+            artifact: caissa-cli-macos-arm64
+            bin: caissa-cli-macos-arm64
+          - os: windows-latest
+            artifact: caissa-cli-windows-x86_64.exe
+            bin: caissa-cli-windows-x86_64.exe
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Build native caissa-cli (Linux / macOS)
+        if: runner.os != 'Windows'
+        run: |
+          gcc -O3 -std=gnu99 -Wall -Wextra -Werror -fstack-protector-strong caissa_cli.c -o ${{ matrix.bin }}
+          ./${{ matrix.bin }} selftest
+          shasum -a 256 ${{ matrix.bin }} > ${{ matrix.bin }}.sha256
+          cat ${{ matrix.bin }}.sha256
+
+      - name: Build native caissa-cli (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          gcc -O3 -std=gnu99 -Wall -Wextra -Werror caissa_cli.c -lbcrypt -o ${{ matrix.bin }}
+          .\${{ matrix.bin }} selftest
+          $h = (Get-FileHash ${{ matrix.bin }} -Algorithm SHA256).Hash.ToLower()
+          "$h  ${{ matrix.bin }}" | Out-File -Encoding ascii ${{ matrix.bin }}.sha256
+          Get-Content ${{ matrix.bin }}.sha256
+
+      - name: Generate GitHub Build Provenance Attestation
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: ${{ matrix.bin }}
+
+      - name: Upload signed native binary & SHA-256
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            ${{ matrix.bin }}
+            ${{ matrix.bin }}.sha256

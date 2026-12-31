@@ -108,5 +108,32 @@ int main(void) {
         fprintf(stderr, "[FAIL] 5000B 4-lane AVX2 Merkle-Sponge SIV round-trip failed!\n"); return 1;
     }
     printf("[PASS] 5000B 4-Lane AVX2 Merkle-Sponge SIV under Valgrind Secret-Taint CT\n");
+
+    /* 5. Strict RFC 5297-style SIV ("SIV1" domain separation + S' re-verification) */
+    uint8_t sm[64], bad_nonce[16];
+    memcpy(sm, "Strict-RFC5297-SIV-Verification-Test", 36);
+    memcpy(bad_nonce, nonce, 16);
+    bad_nonce[0] ^= 1;
+#ifdef CAISSA_VALGRIND_CT
+    VALGRIND_MAKE_MEM_UNDEFINED(sm, 36);
+#endif
+    caissa4096_siv_strict_encrypt(key, nonce, (const uint8_t *)"STRICT-AAD", 10, sm, 36, syn1, tag1);
+    /* Wrong user_nonce MUST fail S' re-verification and zeroize sm */
+    uint8_t sm_copy[64];
+    memcpy(sm_copy, sm, 36);
+    int bad_un = caissa4096_siv_strict_decrypt(key, bad_nonce, syn1, (const uint8_t *)"STRICT-AAD", 10, sm_copy, 36, tag1);
+    VALGRIND_MAKE_MEM_DEFINED(&bad_un, sizeof(bad_un));
+    VALGRIND_MAKE_MEM_DEFINED(sm_copy, 36);
+    if (bad_un != 0) { fprintf(stderr, "[FAIL] Strict SIV accepted wrong user_nonce!\n"); return 1; }
+    for (int i = 0; i < 36; i++) {
+        if (sm_copy[i] != 0) { fprintf(stderr, "[FAIL] Strict SIV did not zeroize buffer on S' mismatch!\n"); return 1; }
+    }
+    int ok_strict = caissa4096_siv_strict_decrypt(key, nonce, syn1, (const uint8_t *)"STRICT-AAD", 10, sm, 36, tag1);
+    VALGRIND_MAKE_MEM_DEFINED(&ok_strict, sizeof(ok_strict));
+    VALGRIND_MAKE_MEM_DEFINED(sm, 36);
+    if (!ok_strict || memcmp(sm, "Strict-RFC5297-SIV-Verification-Test", 36) != 0) {
+        fprintf(stderr, "[FAIL] Strict SIV round-trip failed!\n"); return 1;
+    }
+    printf("[PASS] Strict RFC 5297-style SIV (SIV1 + S' re-verification + zeroize) under Valgrind CT\n");
     return 0;
 }

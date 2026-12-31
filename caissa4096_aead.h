@@ -20,6 +20,13 @@ static int caissa4096_ct_equal32(const uint8_t a[32], const uint8_t b[32]) {
     return (int)(((d - 1u)) >> 31);
 }
 
+static inline int caissa4096_ct_equal16(const uint8_t a[16], const uint8_t b[16]) {
+    volatile uint8_t diff = 0;
+    for (int i = 0; i < 16; i++) diff = (uint8_t)(diff | (uint8_t)(a[i] ^ b[i]));
+    uint32_t d = (uint32_t)diff;
+    return (int)(((d - 1u)) >> 31);
+}
+
 static inline void caissa4096_xor_rate_le(uint64_t state[64], const uint8_t *blk, size_t nbytes) {
     size_t words = nbytes / 8;
     for (size_t i = 0; i < words; i++) state[i] ^= caissa_load_le64(blk + i * 8);
@@ -372,6 +379,69 @@ static int caissa4096_siv_decrypt(const uint8_t key32[32], const uint8_t syn_non
                                   const uint8_t *aad, size_t aad_len,
                                   uint8_t *buf, size_t len, const uint8_t expected_tag32[32]) {
     return caissa4096_aead_decrypt(key32, syn_nonce16, aad, aad_len, buf, len, expected_tag32);
+}
+
+/* ============================================================================
+ * Strict RFC 5297-Style SIV (Domain-Separated "SIV1" + Full S' Re-Verification)
+ * - Uses disjoint domain-separated subkey "SIV1" (separate from "ENC1"/"MAC1").
+ * - Decrypt verifies BOTH the 256-bit ciphertext tag T AND re-computes &
+ *   verifies the 128-bit synthetic IV S' over (user_nonce16, AAD, plaintext)
+ *   in constant time, zeroizing buf if either check fails.
+ * ============================================================================ */
+static inline void caissa4096_siv_strict_key(const uint8_t master32[32],
+                                             const uint8_t user_nonce16[16],
+                                             uint8_t siv_key[32]) {
+    uint8_t buf[52];
+    memcpy(buf, master32, 32);
+    memcpy(buf + 32, user_nonce16, 16);
+    buf[48] = 'S'; buf[49] = 'I'; buf[50] = 'V'; buf[51] = '1';
+    caissa4096_hash(buf, 52, siv_key, 32);
+    caissa_zeroize(buf, sizeof(buf));
+}
+
+static inline void caissa4096_siv_strict_encrypt(const uint8_t key32[32],
+                                                 const uint8_t user_nonce16[16],
+                                                 const uint8_t *aad, size_t aad_len,
+                                                 uint8_t *buf, size_t len,
+                                                 uint8_t out_syn_nonce16[16],
+                                                 uint8_t out_tag32[32]) {
+    uint8_t siv_key[32], siv_mac[32], ek[32], mk[32];
+    uint64_t k4[4], n2[2];
+    caissa4096_siv_strict_key(key32, user_nonce16, siv_key);
+    caissa4096_mac(siv_key, user_nonce16, aad, aad_len, buf, len, siv_mac);
+    memcpy(out_syn_nonce16, siv_mac, 16);
+    caissa4096_split_keys(key32, out_syn_nonce16, ek, mk);
+    for (int i = 0; i < 4; i++) k4[i] = caissa_load_le64(ek + i * 8);
+    n2[0] = caissa_load_le64(out_syn_nonce16);
+    n2[1] = caissa_load_le64(out_syn_nonce16 + 8);
+    caissa4096_xor_parallel(buf, len, k4, n2, 0, CAISSA4096_ROUNDS, 0);
+    caissa4096_mac(mk, out_syn_nonce16, aad, aad_len, buf, len, out_tag32);
+    caissa_zeroize(siv_key, sizeof(siv_key)); caissa_zeroize(siv_mac, sizeof(siv_mac));
+    caissa_zeroize(ek, sizeof(ek)); caissa_zeroize(mk, sizeof(mk));
+    caissa_zeroize(k4, sizeof(k4)); caissa_zeroize(n2, sizeof(n2));
+}
+
+static inline int caissa4096_siv_strict_decrypt(const uint8_t key32[32],
+                                                const uint8_t user_nonce16[16],
+                                                const uint8_t syn_nonce16[16],
+                                                const uint8_t *aad, size_t aad_len,
+                                                uint8_t *buf, size_t len,
+                                                const uint8_t expected_tag32[32]) {
+    if (!caissa4096_aead_decrypt(key32, syn_nonce16, aad, aad_len, buf, len, expected_tag32)) {
+        return 0;
+    }
+    uint8_t siv_key[32], siv_mac[32];
+    caissa4096_siv_strict_key(key32, user_nonce16, siv_key);
+    caissa4096_mac(siv_key, user_nonce16, aad, aad_len, buf, len, siv_mac);
+    int syn_ok = caissa4096_ct_equal16(siv_mac, syn_nonce16);
+    CAISSA_DECLASSIFY(&syn_ok, sizeof(syn_ok));
+    caissa_zeroize(siv_key, sizeof(siv_key));
+    caissa_zeroize(siv_mac, sizeof(siv_mac));
+    if (!syn_ok) {
+        if (len > 0) caissa_zeroize(buf, len);
+        return 0;
+    }
+    return 1;
 }
 
 /* ============================================================================
