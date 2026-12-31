@@ -13,6 +13,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Generate CAISSA-4096 Pure Stream & Run All 15 NIST SP 800-22 Tests
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq gcc python3-pip

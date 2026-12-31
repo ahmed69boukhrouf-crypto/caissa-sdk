@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Checkout public SDK
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Install Toolchain (Clang, Valgrind, OpenSSL, Z3)
         run: |

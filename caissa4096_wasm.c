@@ -79,8 +79,8 @@ static void caissa_wasm_kdf_internal(const uint8_t *pass, size_t pass_len,
                                      uint8_t out_key32[32]) {
     /* Support arbitrary passphrase lengths without silent truncation:
      * pre-hash full passphrase to 32 bytes inside WASM linear memory, then iterate with salt. */
-    uint8_t pass_hash[32];
-    uint8_t iter_buf[48];
+    uint8_t pass_hash[32] = {0};
+    uint8_t iter_buf[48] = {0};
     caissa4096_hash(pass, pass_len, pass_hash, 32);
     memcpy(iter_buf, salt16, 16);
     memcpy(iter_buf + 16, pass_hash, 32);
@@ -100,7 +100,7 @@ CAISSA_EXPORT void caissa_wasm_pass_siv_encrypt(const uint8_t *pass, size_t pass
                                                 const uint8_t *aad, size_t aad_len,
                                                 uint8_t *buf, size_t len,
                                                 uint8_t *out_syn_nonce16, uint8_t *out_tag32) {
-    uint8_t key32[32];
+    uint8_t key32[32] = {0};
     caissa_wasm_kdf_internal(pass, pass_len, salt16, iters, key32);
     caissa4096_siv_encrypt(key32, nonce16, aad, aad_len, buf, len, out_syn_nonce16, out_tag32);
     caissa_zeroize(key32, sizeof(key32));
@@ -111,7 +111,7 @@ CAISSA_EXPORT int caissa_wasm_pass_siv_decrypt(const uint8_t *pass, size_t pass_
                                                const uint8_t *syn_nonce16,
                                                const uint8_t *aad, size_t aad_len,
                                                uint8_t *buf, size_t len, const uint8_t *tag32) {
-    uint8_t key32[32];
+    uint8_t key32[32] = {0};
     caissa_wasm_kdf_internal(pass, pass_len, salt16, iters, key32);
     int ok = caissa4096_siv_decrypt(key32, syn_nonce16, aad, aad_len, buf, len, tag32);
     caissa_zeroize(key32, sizeof(key32));

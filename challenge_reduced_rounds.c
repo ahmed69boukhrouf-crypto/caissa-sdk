@@ -43,7 +43,7 @@ static void test_round(int rounds) {
 int main(void) {
     printf("=== CAISSA-2048 & CAISSA-4096 Reduced-Round Cryptanalysis Challenge ===\n");
     printf("Target: Distinguish 2, 3, 4, or 5 rounds (< 2^64 complexity) or find a 4-round hash collision.\n");
-    printf("Contact: ahmed69boukhrouf@gmail.com | DOI: https://doi.org/10.5281/zenodo.25717215\n\n");
+    printf("Contact: ahmed69boukhrouf@gmail.com | DOI: https://doi.org/10.5281/zenodo.25724626\n\n");
 
     int rounds_list[4] = { 2, 3, 4, 5 };
     for (int i = 0; i < 4; i++) test_round(rounds_list[i]);

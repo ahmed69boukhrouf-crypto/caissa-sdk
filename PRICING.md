@@ -10,7 +10,7 @@
 | **Indie** | **`$99`** (one-time) | Closed-source commercial use, 1 product, no AGPL copyleft | Solo devs, desktop/CLI tools, small WASM apps |
 | **Startup / Team White-Label** | **`$499`** (annual) | Unlimited internal builds, up to 10 products, priority email support | Startups, VPN/backup apps, browser E2EE |
 | **Enterprise NDA Eval** | **`$2,500`** (90 days) | Private `.NET 9` + full C99 source, custom integration support, mutual NDA | Security vendors, IoT/embedded OEMs |
-| **Full IP Acquisition** | **`$1,500–$2,900+`** (negotiable) | Full copyright assignment (source, specs, proofs, domains) via Escrow.com | Strategic buyers |
+| **Full IP Acquisition** | **`$2,900+`** (Negotiable / Escrow.com) | Full copyright assignment (source, specs, proofs, domains) via Escrow.com | Strategic buyers |
 
 ## How to Buy or Request a License
 - **Instant Self-Serve Checkout (Ko-fi):** https://ko-fi.com/caissacrypto/shop
@@ -23,4 +23,4 @@
 ## License Delivery, Anti-Chargeback & Full IP Acquisition Policy
 - **Instant Delivery:** Upon checkout via [Ko-fi](https://ko-fi.com/caissacrypto/shop), a personalized Commercial License Certificate is issued by email from `ahmed69boukhrouf@gmail.com`.
 - **Non-Refundable & Automatic Revocation:** Commercial license grants are digital legal grants and are non-refundable once issued. Any chargeback or payment reversal **automatically revokes** the commercial license, reverting all usage immediately to `AGPL-3.0-only`.
-- **Full IP Acquisition ($1,500–$2,900+):** Full repository/IP transfer is conducted exclusively via **Escrow.com** (never via reversible peer-to-peer transfers) to protect both buyer and seller.
+- **Full IP Acquisition ($2,900+ Negotiable / Escrow.com):** Full repository/IP transfer is conducted exclusively via **Escrow.com** (never via reversible peer-to-peer transfers) to protect both buyer and seller.

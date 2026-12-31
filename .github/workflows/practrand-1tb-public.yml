@@ -23,6 +23,8 @@ jobs:
     steps:
       - name: Checkout public SDK
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Build direct C99 CAISSA-4096 SIMD stream generator
         run: |

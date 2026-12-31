@@ -13,6 +13,8 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Build TestU01 from Official Source
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq build-essential autoconf automake libtool git
@@ -69,6 +71,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Install Dieharder & Stream CAISSA-4096 Pure
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq dieharder gcc
@@ -102,6 +106,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Run Sanitizers & Valgrind Constant-Time Check
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq gcc valgrind
@@ -118,6 +124,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Run 500,000 AEAD/SIV Fuzz Iterations
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq clang
@@ -130,6 +138,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Run Z3 & Differential Verification
         run: |
           python3 -m pip install --quiet z3-solver
@@ -143,6 +153,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Build & Verify Zero-Import WASM (CT Barrier + In-WASM KDF)
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq clang lld nodejs

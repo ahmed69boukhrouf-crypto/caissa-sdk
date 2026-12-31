@@ -4,6 +4,8 @@
 #include <time.h>
 #include <omp.h>
 
+static volatile uint64_t g_sink = 0;
+
 static double now_sec(void) {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
@@ -88,22 +90,33 @@ static void run_bench_and_audit(void) {
     memset(buf, 0, sz);
 
     /* Warmup */
+    int nthreads = omp_get_max_threads();
     caissa4096_xor_parallel(buf, 4 * 1024 * 1024, key4, nonce2, 0, 8, 1);
+    g_sink ^= (uint64_t)buf[0];
 
     double t0 = now_sec();
     caissa4096_xor_parallel(buf, sz, key4, nonce2, 0, 8, 0);
     double t1 = now_sec();
-    printf("   - Single-Core AVX2 (8 rounds):            %7.1f MB/s\n", 256.0 / (t1 - t0));
+    g_sink ^= (uint64_t)buf[0] ^ (uint64_t)buf[sz - 1];
+    printf("   - Single-Core AVX2 (8 rounds):                       %7.1f MB/s\n", 256.0 / (t1 - t0));
+
+    t0 = now_sec();
+    caissa4096_xor_parallel(buf, sz, key4, nonce2, 0, 12, 0);
+    t1 = now_sec();
+    g_sink ^= (uint64_t)buf[0] ^ (uint64_t)buf[sz - 1];
+    printf("   - Single-Core AVX2 (12 rounds):                      %7.1f MB/s\n", 256.0 / (t1 - t0));
 
     t0 = now_sec();
     caissa4096_xor_parallel(buf, sz, key4, nonce2, 0, 8, 1);
     t1 = now_sec();
-    printf("   - Multi-Core OpenMP + AVX2 (8 rounds):    %7.1f MB/s\n", 256.0 / (t1 - t0));
+    g_sink ^= (uint64_t)buf[0] ^ (uint64_t)buf[sz - 1];
+    printf("   - Multi-Core OpenMP (%d threads) + AVX2 (8 rounds):  %7.1f MB/s\n", nthreads, 256.0 / (t1 - t0));
 
     t0 = now_sec();
     caissa4096_xor_parallel(buf, sz, key4, nonce2, 0, 12, 1);
     t1 = now_sec();
-    printf("   - Multi-Core OpenMP + AVX2 (12 rounds):   %7.1f MB/s\n", 256.0 / (t1 - t0));
+    g_sink ^= (uint64_t)buf[0] ^ (uint64_t)buf[sz - 1];
+    printf("   - Multi-Core OpenMP (%d threads) + AVX2 (12 rounds): %7.1f MB/s\n", nthreads, 256.0 / (t1 - t0));
     free(buf);
 
     /* 4. dudect Constant-Time Audit (100,000 pre-allocated interleaved boards) */
@@ -125,6 +138,7 @@ static void run_bench_and_audit(void) {
         uint64_t s0 = now_ns();
         caissa4096_permute_scalar(&boards[(size_t)i * 64], 8);
         uint64_t dt = now_ns() - s0;
+        g_sink ^= boards[(size_t)i * 64];
         if (coins[i]) cB[nB++] = dt; else cA[nA++] = dt;
     }
     qsort(cA, nA, sizeof(uint64_t), cmp_u64);

@@ -8,6 +8,8 @@
 #include <omp.h>
 #include <openssl/evp.h>
 
+static volatile uint64_t g_sink = 0;
+
 static double now_sec(void) {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
@@ -23,6 +25,7 @@ static double bench_evp_cipher(const EVP_CIPHER *c, const uint8_t *k, const uint
     double t0 = now_sec();
     EVP_EncryptUpdate(ctx, buf, &outl, buf, (int)sz);
     double t1 = now_sec();
+    g_sink ^= (uint64_t)buf[0] ^ (uint64_t)buf[sz - 1];
     EVP_CIPHER_CTX_free(ctx);
     return ((double)sz / 1048576.0) / (t1 - t0);
 }
@@ -31,11 +34,17 @@ static double bench_evp_hash(const EVP_MD *md, const uint8_t *buf, size_t sz) {
     unsigned char out[64];
     unsigned int olen = 0;
     EVP_MD_CTX *ctx = EVP_MD_CTX_new();
+    /* Warmup (1 MB) */
+    EVP_DigestInit_ex(ctx, md, NULL);
+    EVP_DigestUpdate(ctx, buf, 1024 * 1024);
+    EVP_DigestFinal_ex(ctx, out, &olen);
+    g_sink ^= (uint64_t)out[0];
     double t0 = now_sec();
     EVP_DigestInit_ex(ctx, md, NULL);
     EVP_DigestUpdate(ctx, buf, sz);
     EVP_DigestFinal_ex(ctx, out, &olen);
     double t1 = now_sec();
+    g_sink ^= (uint64_t)out[0];
     EVP_MD_CTX_free(ctx);
     return ((double)sz / 1048576.0) / (t1 - t0);
 }
@@ -49,35 +58,49 @@ int main(void) {
     uint64_t k4[4] = {1, 2, 3, 4}, n2[2] = {5, 6};
     uint8_t k32[32] = {0}, iv16[16] = {0};
 
-    printf("=== HEAD-TO-HEAD BENCHMARK (128 MB, SAME CPU, %d OpenMP threads) ===\n", omp_get_max_threads());
+    int nthreads = omp_get_max_threads();
+    printf("=== HEAD-TO-HEAD BENCHMARK (128 MB, SAME CPU, %d OpenMP threads) ===\n", nthreads);
 
     /* Warmup CAISSA */
     caissa4096_xor_parallel(buf, 4 * 1024 * 1024, k4, n2, 0, 8, 1);
+    g_sink ^= (uint64_t)buf[0];
 
     double t0 = now_sec();
+    caissa4096_xor_parallel(buf, sz, k4, n2, 0, 8, 0);
+    double c8_1c = 128.0 / (now_sec() - t0);
+    g_sink ^= (uint64_t)buf[0] ^ (uint64_t)buf[sz - 1];
+
+    t0 = now_sec();
+    caissa4096_xor_parallel(buf, sz, k4, n2, 0, 12, 0);
+    double c12_1c = 128.0 / (now_sec() - t0);
+    g_sink ^= (uint64_t)buf[0] ^ (uint64_t)buf[sz - 1];
+
+    t0 = now_sec();
     caissa4096_xor_parallel(buf, sz, k4, n2, 0, 8, 1);
     double c8_mp = 128.0 / (now_sec() - t0);
+    g_sink ^= (uint64_t)buf[0] ^ (uint64_t)buf[sz - 1];
 
     t0 = now_sec();
     caissa4096_xor_parallel(buf, sz, k4, n2, 0, 12, 1);
     double c12_mp = 128.0 / (now_sec() - t0);
-
-    t0 = now_sec();
-    caissa4096_xor_parallel(buf, sz, k4, n2, 0, 8, 0);
-    double c8_1c = 128.0 / (now_sec() - t0);
+    g_sink ^= (uint64_t)buf[0] ^ (uint64_t)buf[sz - 1];
 
     double sha3_1c = bench_evp_hash(EVP_sha3_256(), buf, sz);
     double sha2_1c = bench_evp_hash(EVP_sha256(), buf, sz);
     double chacha_1c = bench_evp_cipher(EVP_chacha20(), k32, iv16, buf, sz);
     double aes_ni_1c = bench_evp_cipher(EVP_aes_256_ctr(), k32, iv16, buf, sz);
 
-    printf("RESULT|CAISSA-4096 (8r, OpenMP)|%.1f\n", c8_mp);
-    printf("RESULT|CAISSA-4096 (12r, OpenMP)|%.1f\n", c12_mp);
+    printf("\n--- Single-Core (1-core) ---\n");
     printf("RESULT|CAISSA-4096 (8r, 1-core)|%.1f\n", c8_1c);
+    printf("RESULT|CAISSA-4096 (12r, 1-core)|%.1f\n", c12_1c);
     printf("RESULT|OpenSSL SHA3-256 (1-core)|%.1f\n", sha3_1c);
     printf("RESULT|OpenSSL SHA-256 (1-core)|%.1f\n", sha2_1c);
     printf("RESULT|OpenSSL ChaCha20 (1-core)|%.1f\n", chacha_1c);
-    printf("RESULT|OpenSSL AES-256-CTR (HW)|%.1f\n", aes_ni_1c);
+    printf("RESULT|OpenSSL AES-256-CTR (1-core, HW)|%.1f\n", aes_ni_1c);
+    printf("\n--- Multi-Core (%d threads OpenMP) ---\n", nthreads);
+    printf("RESULT|CAISSA-4096 (8r, Multi-core %d threads OpenMP)|%.1f\n", nthreads, c8_mp);
+    printf("RESULT|CAISSA-4096 (12r, Multi-core %d threads OpenMP)|%.1f\n", nthreads, c12_mp);
+    if (g_sink == 0xFFFFFFFFFFFFFFFFULL) printf(" ");
 
     free(buf);
     return 0;

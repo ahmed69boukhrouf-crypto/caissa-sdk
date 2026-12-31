@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Checkout public SDK
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Install Clang + LLD for wasm32
         run: sudo apt-get update -qq && sudo apt-get install -y -qq clang lld
@@ -37,7 +39,9 @@ jobs:
           wc -c caissa4096_siv.wasm
 
       - name: Verify & Benchmark WASM in Node.js (zero deps)
-        run: node caissa4096_wasm.mjs
+        run: |
+          node -e "const fs = require('fs'); const mod = new WebAssembly.Module(fs.readFileSync('caissa4096_siv.wasm')); if (WebAssembly.Module.imports(mod).length !== 0) { console.error('Unexpected WASM imports'); process.exit(1); } console.log('[PASS] Zero WASM imports verified');"
+          node caissa4096_wasm.mjs
 
       - name: Upload caissa4096_siv.wasm artifact
         uses: actions/upload-artifact@v7
@@ -56,6 +60,8 @@ jobs:
     steps:
       - name: Checkout public SDK
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Install OpenSSL dev
         run: sudo apt-get update -qq && sudo apt-get install -y -qq gcc libssl-dev

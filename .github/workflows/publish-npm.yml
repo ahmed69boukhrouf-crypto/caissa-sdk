@@ -18,6 +18,8 @@ jobs:
     steps:
       - name: Checkout public SDK
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
@@ -34,6 +36,7 @@ jobs:
             -Wl,--no-entry -Wl,--export-dynamic \
             -Wl,-z,stack-size=65536 -Wl,--initial-memory=1048576 \
             -Iwasm_stubs -I. caissa4096_wasm.c -o caissa4096_siv.wasm
+          node -e "const fs = require('fs'); const mod = new WebAssembly.Module(fs.readFileSync('caissa4096_siv.wasm')); if (WebAssembly.Module.imports(mod).length !== 0) { console.error('Unexpected WASM imports'); process.exit(1); } console.log('[PASS] Zero WASM imports verified');"
           node caissa4096_wasm.mjs
 
       - name: Stage clean npm package
