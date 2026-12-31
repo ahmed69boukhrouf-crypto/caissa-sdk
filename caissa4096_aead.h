@@ -28,6 +28,7 @@ static inline void caissa4096_xor_rate_le(uint64_t state[64], const uint8_t *blk
         uint8_t tail[8] = {0};
         memcpy(tail, blk + words * 8, rem);
         state[words] ^= caissa_load_le64(tail);
+        caissa_zeroize(tail, sizeof(tail));
     }
 }
 
@@ -39,6 +40,7 @@ static inline void caissa4096_extract_le(const uint64_t state[64], uint8_t *dst,
         uint8_t tail[8];
         caissa_store_le64(tail, state[words]);
         memcpy(dst + words * 8, tail, rem);
+        caissa_zeroize(tail, sizeof(tail));
     }
 }
 
@@ -105,15 +107,16 @@ static void caissa4096_mac_r(const uint8_t key32[32], const uint8_t nonce16[16],
 #if defined(__AVX2__)
     {
         __m256i s[64];
+        uint64_t tmp[4];
         for (int i = 0; i < 64; i++)
             s[i] = _mm256_set_epi64x((long long)lane[3][i], (long long)lane[2][i],
                                      (long long)lane[1][i], (long long)lane[0][i]);
         caissa4096_permute4x_avx2(s, rounds);
         for (int i = 0; i < 64; i++) {
-            uint64_t tmp[4];
             _mm256_storeu_si256((__m256i *)tmp, s[i]);
             for (int l = 0; l < 4; l++) lane[l][i] = tmp[l];
         }
+        caissa_zeroize(tmp, sizeof(tmp));
         caissa_zeroize(s, sizeof(s));
     }
 #elif defined(__ARM_NEON) || defined(__aarch64__)
@@ -121,16 +124,18 @@ static void caissa4096_mac_r(const uint8_t key32[32], const uint8_t nonce16[16],
         for (int pair = 0; pair < 2; pair++) {
             int l0 = pair * 2, l1 = pair * 2 + 1;
             uint64x2_t s[64];
+            uint64_t v[2], tmp[2];
             for (int i = 0; i < 64; i++) {
-                uint64_t v[2] = { lane[l0][i], lane[l1][i] };
+                v[0] = lane[l0][i]; v[1] = lane[l1][i];
                 s[i] = vld1q_u64(v);
             }
             caissa4096_permute2x_neon(s, rounds);
             for (int i = 0; i < 64; i++) {
-                uint64_t tmp[2];
                 vst1q_u64(tmp, s[i]);
                 lane[l0][i] = tmp[0]; lane[l1][i] = tmp[1];
             }
+            caissa_zeroize(v, sizeof(v));
+            caissa_zeroize(tmp, sizeof(tmp));
             caissa_zeroize(s, sizeof(s));
         }
     }
@@ -149,7 +154,7 @@ static void caissa4096_mac_r(const uint8_t key32[32], const uint8_t nonce16[16],
     if (aad_len > 0) {
         uint8_t pad[CAISSA4096_RATE_BYTES];
         memset(pad, 0, sizeof(pad));
-        memcpy(pad, aad + off, aad_len - off);
+        if (aad_len > off) memcpy(pad, aad + off, aad_len - off);
         pad[aad_len - off] ^= 0x80u;
         caissa4096_xor_rate_le(lane[0], pad, CAISSA4096_RATE_BYTES);
         caissa4096_permute_scalar(lane[0], rounds);
@@ -163,6 +168,7 @@ static void caissa4096_mac_r(const uint8_t key32[32], const uint8_t nonce16[16],
 #if defined(__AVX2__)
     if (data_len >= stripe) {
         __m256i s[64];
+        uint64_t tmp[4];
         for (int i = 0; i < 64; i++)
             s[i] = _mm256_set_epi64x((long long)lane[3][i], (long long)lane[2][i],
                                      (long long)lane[1][i], (long long)lane[0][i]);
@@ -184,18 +190,19 @@ static void caissa4096_mac_r(const uint8_t key32[32], const uint8_t nonce16[16],
             off += stripe;
         }
         for (int i = 0; i < 64; i++) {
-            uint64_t tmp[4];
             _mm256_storeu_si256((__m256i *)tmp, s[i]);
             for (int l = 0; l < 4; l++) lane[l][i] = tmp[l];
         }
+        caissa_zeroize(tmp, sizeof(tmp));
         caissa_zeroize(s, sizeof(s));
     }
 #elif defined(__ARM_NEON) || defined(__aarch64__)
     if (data_len >= stripe) {
         uint64x2_t sa[64], sb[64];
+        uint64_t va[2], vb[2], da[2], db[2], ta[2], tb[2];
         for (int i = 0; i < 64; i++) {
-            uint64_t va[2] = { lane[0][i], lane[1][i] };
-            uint64_t vb[2] = { lane[2][i], lane[3][i] };
+            va[0] = lane[0][i]; va[1] = lane[1][i];
+            vb[0] = lane[2][i]; vb[1] = lane[3][i];
             sa[i] = vld1q_u64(va);
             sb[i] = vld1q_u64(vb);
         }
@@ -206,8 +213,8 @@ static void caissa4096_mac_r(const uint8_t key32[32], const uint8_t nonce16[16],
             const uint8_t *p3 = data + off + 3 * CAISSA4096_RATE_BYTES;
             for (int i = 0; i < 32; i++) {
                 size_t boff = (size_t)i * 8;
-                uint64_t da[2] = { caissa_load_le64(p0 + boff), caissa_load_le64(p1 + boff) };
-                uint64_t db[2] = { caissa_load_le64(p2 + boff), caissa_load_le64(p3 + boff) };
+                da[0] = caissa_load_le64(p0 + boff); da[1] = caissa_load_le64(p1 + boff);
+                db[0] = caissa_load_le64(p2 + boff); db[1] = caissa_load_le64(p3 + boff);
                 sa[i] = veorq_u64(sa[i], vld1q_u64(da));
                 sb[i] = veorq_u64(sb[i], vld1q_u64(db));
             }
@@ -216,12 +223,17 @@ static void caissa4096_mac_r(const uint8_t key32[32], const uint8_t nonce16[16],
             off += stripe;
         }
         for (int i = 0; i < 64; i++) {
-            uint64_t ta[2], tb[2];
             vst1q_u64(ta, sa[i]);
             vst1q_u64(tb, sb[i]);
             lane[0][i] = ta[0]; lane[1][i] = ta[1];
             lane[2][i] = tb[0]; lane[3][i] = tb[1];
         }
+        caissa_zeroize(va, sizeof(va));
+        caissa_zeroize(vb, sizeof(vb));
+        caissa_zeroize(da, sizeof(da));
+        caissa_zeroize(db, sizeof(db));
+        caissa_zeroize(ta, sizeof(ta));
+        caissa_zeroize(tb, sizeof(tb));
         caissa_zeroize(sa, sizeof(sa));
         caissa_zeroize(sb, sizeof(sb));
     }
@@ -388,16 +400,17 @@ static inline void caissa4096_mac8x_r(const uint8_t key32[32], const uint8_t non
 #if defined(__AVX512F__)
     {
         __m512i s[64];
+        uint64_t tmp[8];
         for (int i = 0; i < 64; i++)
             s[i] = _mm512_set_epi64(
                 (long long)lane[7][i], (long long)lane[6][i], (long long)lane[5][i], (long long)lane[4][i],
                 (long long)lane[3][i], (long long)lane[2][i], (long long)lane[1][i], (long long)lane[0][i]);
         caissa4096_permute8x_avx512(s, rounds);
         for (int i = 0; i < 64; i++) {
-            uint64_t tmp[8];
             _mm512_storeu_si512(tmp, s[i]);
             for (int l = 0; l < 8; l++) lane[l][i] = tmp[l];
         }
+        caissa_zeroize(tmp, sizeof(tmp));
         caissa_zeroize(s, sizeof(s));
     }
 #else
@@ -413,7 +426,7 @@ static inline void caissa4096_mac8x_r(const uint8_t key32[32], const uint8_t non
     if (aad_len > 0) {
         uint8_t pad[CAISSA4096_RATE_BYTES];
         memset(pad, 0, sizeof(pad));
-        memcpy(pad, aad + off, aad_len - off);
+        if (aad_len > off) memcpy(pad, aad + off, aad_len - off);
         pad[aad_len - off] ^= 0x80u;
         caissa4096_xor_rate_le(lane[0], pad, CAISSA4096_RATE_BYTES);
         caissa4096_permute_scalar(lane[0], rounds);
@@ -426,6 +439,7 @@ static inline void caissa4096_mac8x_r(const uint8_t key32[32], const uint8_t non
 #if defined(__AVX512F__)
     if (data_len >= stripe) {
         __m512i s[64];
+        uint64_t tmp[8];
         for (int i = 0; i < 64; i++)
             s[i] = _mm512_set_epi64(
                 (long long)lane[7][i], (long long)lane[6][i], (long long)lane[5][i], (long long)lane[4][i],
@@ -448,10 +462,10 @@ static inline void caissa4096_mac8x_r(const uint8_t key32[32], const uint8_t non
             off += stripe;
         }
         for (int i = 0; i < 64; i++) {
-            uint64_t tmp[8];
             _mm512_storeu_si512(tmp, s[i]);
             for (int l = 0; l < 8; l++) lane[l][i] = tmp[l];
         }
+        caissa_zeroize(tmp, sizeof(tmp));
         caissa_zeroize(s, sizeof(s));
     }
 #else

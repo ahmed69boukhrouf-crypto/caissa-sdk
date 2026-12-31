@@ -2,7 +2,7 @@
 
 **Status:** Open (No breaks reported yet)  
 **Author:** Ahmed Boukhrouf (`ahmed69boukhrouf@gmail.com`)  
-**Specification / DOI:** https://doi.org/10.5281/zenodo.25717215  
+**Specification / DOI:** https://doi.org/10.5281/zenodo.25724626  
 **Public Verifiable SDK & CI:** https://github.com/ahmed69boukhrouf-crypto/caissa-sdk
 
 > **Transparency Note:** CAISSA-2048 & CAISSA-4096 have **not** yet undergone a paid third-party cryptanalytic audit. We explicitly welcome independent researchers to try to break reduced-round variants (and full 8-round / 12-round versions) and will credit every valid finding publicly in the Hall of Fame below.
@@ -19,7 +19,7 @@ All targets use the exact unmodified reference headers (`caissa2048.h`, `caissa4
 | **T2 (Core)** | `CAISSA-4096` | **3 rounds** | Distinguisher from a random 4096-bit permutation | `< 2^48` |
 | **T3 (Target)** | `CAISSA-4096` | **4 rounds** | Distinguisher OR collision on 4-round `CAISSA-4096` Sponge Hash (256-bit output) | `< 2^64` |
 | **T4 (Stretch)** | `CAISSA-4096` | **5 rounds** | Distinguisher OR related-key attack | `< 2^64` |
-| **T5 (Full)** | `CAISSA-4096` | **8 rounds** (fast) / **12 rounds** (default) | Any theoretical distinguisher better than brute force (`< 2^128` for 256-bit key) | `< 2^128` |
+| **T5 (Full)** | `CAISSA-4096` | **8 rounds** (fast) / **12 rounds** (default) | Any theoretical distinguisher or key-recovery attack below the `2^128` generic/Grover bound for a 256-bit key | `< 2^128` |
 
 ---
 
@@ -30,7 +30,7 @@ All targets use the exact unmodified reference headers (`caissa2048.h`, `caissa4
 gcc -O3 -std=gnu99 -mavx2 challenge_reduced_rounds.c -o challenge
 ./challenge
 
-# 2. Microsoft Z3 SMT Formal Proofs (5/5 core bijectivity & anti-slide theorems)
+# 2. Microsoft Z3 SMT Formal Proofs (5/5 core bijectivity & zero-fixed-point theorems)
 pip3 install z3-solver
 python3 z3_proof.py
 
@@ -50,7 +50,7 @@ python3 sat_active_bounds.py
 | **$\chi_3$ DDT / LAT** | Differential / Linear | $\text{DP}_{\max} = 2/8 = 2^{-2}$ · $|\text{corr}|_{\max} = 4/8 = 2^{-1}$ |
 | **32-bit ARX QR `(17,13,9,5)`** | Bijectivity | `Z3 UNSAT` over all $2^{128}$ inputs |
 | **64-bit ARX QR `(33,25,17,11)`** | Bijectivity | `Z3 UNSAT` over all $2^{256}$ inputs |
-| **Zero-state fixed point** | Slide / Symmetry | `Z3 UNSAT` (NUMS prime-root constants `p_k >= 101`) |
+| **Zero-state fixed point** | Zero-State Fixed Point | `Z3 UNSAT` (1-round `d4 XOR rc0 != 0` with NUMS prime-root constants `p_k >= 101`) |
 
 **Comparison Reference (for cryptanalysts):**
 - **Ascon-p** (NIST SP 800-232 LWC standard): 320-bit state, 5-bit $\chi_5$ S-box ($\text{DP}_{\max}=2^{-2}$), 12 rounds (`pa`) / 6–8 rounds (`pb`).

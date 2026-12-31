@@ -26,8 +26,8 @@
 
 #define CAISSA4096_SQUARES     64
 #define CAISSA4096_BYTES       512
-#define CAISSA4096_ROUNDS      12   /* Default paranoid security margin (>1.07 GB/s) */
-#define CAISSA4096_FAST_ROUNDS 8    /* High-speed mode (1.63 GB/s, 256 GB PractRand PASS) */
+#define CAISSA4096_ROUNDS      12   /* Default paranoid security margin (>1.07 GB/s, 4 vCPU OpenMP) */
+#define CAISSA4096_FAST_ROUNDS 8    /* High-speed mode (1.63 GB/s 4 vCPU OpenMP, 1 TB PractRand PASS) */
 
 /* Compiler-proof constant-time memory zeroization (cannot be optimized away by -O3) */
 static void caissa_zeroize(void *ptr, size_t len) {
@@ -337,11 +337,12 @@ static void caissa4096_block8x_avx512(const uint64_t key4[4], const uint64_t non
     for (int i = 0; i < 64; i++) s[i] = init[i];
     caissa4096_permute8x_avx512(s, rounds);
 
+    uint64_t tmp[8];
     for (int i = 0; i < 64; i++) {
-        uint64_t tmp[8];
         _mm512_storeu_si512(tmp, _mm512_add_epi64(s[i], init[i]));
         for (int b = 0; b < 8; b++) caissa_store_le64(out4096 + b * 512 + i * 8, tmp[b]);
     }
+    caissa_zeroize(tmp, sizeof(tmp));
     caissa_zeroize(s, sizeof(s));
     caissa_zeroize(init, sizeof(init));
 }
@@ -421,12 +422,13 @@ static void caissa4096_block2x_neon(const uint64_t key4[4], const uint64_t nonce
     for (int i = 0; i < 64; i++) s[i] = init[i];
     caissa4096_permute2x_neon(s, rounds);
 
+    uint64_t tmp[2];
     for (int i = 0; i < 64; i++) {
-        uint64_t tmp[2];
         vst1q_u64(tmp, vaddq_u64(s[i], init[i]));
         caissa_store_le64(out1024 + 0 * 512 + i * 8, tmp[0]);
         caissa_store_le64(out1024 + 1 * 512 + i * 8, tmp[1]);
     }
+    caissa_zeroize(tmp, sizeof(tmp));
     caissa_zeroize(s, sizeof(s));
     caissa_zeroize(init, sizeof(init));
 }

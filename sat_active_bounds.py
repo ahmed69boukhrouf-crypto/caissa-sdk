@@ -1,11 +1,34 @@
 """
-sat_active_bounds.py — Exact SMT/SAT Differential & Linear Weight Bounds for CAISSA Chi_{5+3}
-Uses Microsoft Z3 (QF_BV) to exhaustively verify:
-  1. Exact max DDT count for Chi-5 (8/32 -> DP_max = 2^-2) and Chi-3 (2/8 -> DP_max = 2^-2)
-  2. Exact max LAT bias for Chi-5 (|corr|_max = 2^-1) and Chi-3 (|corr|_max = 2^-1)
-  3. Conservative active-bit diffusion lower bound across rounds 1..5 of CAISSA-4096
+sat_active_bounds.py — Exact DDT/LAT Enumeration, Z3 Non-Zero Propagation, & Single-Trial Diffusion Check
+Verifies:
+  1. Exhaustive Python enumeration of exact max DDT count for Chi-5 (8/32 -> DP_max = 2^-2)
+     and Chi-3 (2/8 -> DP_max = 2^-2) over all 2^5 / 2^3 inputs
+  2. Exhaustive Python enumeration of exact max LAT bias for Chi-5 (|corr|_max = 2^-1)
+     and Chi-3 (|corr|_max = 2^-1)
+  3. Z3 SMT (QF_BV) proof that every nonzero input difference to Chi-5 or Chi-3 yields a nonzero output difference
+  4. Single-trial empirical diffusion check (S[0,0] HW=1) across rounds 1..5 of the full CAISSA-4096 round
+     including iota_t round-constant injection (sanity check, not a formal multi-round lower bound)
 """
 from z3 import BitVec, Solver, unsat
+
+CAISSA4096_RC = [
+    0x0CC4A61194F81760, 0x261DC1F2B8A998C8, 0x5815A7BE0543C11C,
+    0x70B7ED67FC9B5C42, 0xA1513C69681AD6D4, 0x44F9363580E83D02,
+    0x720DCDFD9DBA5B44, 0xB467369E08EFD70E, 0xCA320B75E2B634F9,
+    0x34E0D42E61A33F99, 0x49C7D9BDE4E071F7, 0x87ABB9F2087207ED,
+    0xC463A2FC42C92B5E, 0xEC3FC3F38A10EA02, 0x27277F6D1A6F06BE,
+    0x610BEBF29DB2FAF5, 0x7420B49EDC5A21EE, 0xD1FD8A3396BDEEE8,
+    0xE477359432DCA729, 0x092197F60194ADC1, 0x1B530C95F8B3DEF8,
+    0x869D6342F6D22822, 0xEEE52E4FB5F41185, 0x11076689F6AFF6B0,
+    0x21FBA37BBCAD59C3, 0x43AB9FB62162BB7F, 0x75A9F91D5813E9E8,
+    0x86305019D3D95C9E, 0xD7CD8173F479197A, 0x07FE00FF606FAC41,
+    0x379F513F856FC7A9, 0x66B651A8AB0E883B, 0x764AB8429C65817E,
+    0xA4B06BE193B8CE0D, 0xC3578C15393DBE7B, 0xD2962A53C75DE5C1,
+    0x1E039F40EE65E7F5, 0x857B7BEE690D3012, 0xA29BF2DEFE493534,
+    0xB11A32E8D06C3DDC, 0xCDF34E803FD487D1, 0x318304261D998C2E,
+    0x5B89092B8FBEF3E8, 0xA0C06A13C70B322B, 0xAE79842F2857AAD9,
+    0xC9CDA6892035228A, 0xF281F2397B1D4610, 0x284125920F32F7F8,
+]
 
 def chi_int(bits, x):
     out = 0
@@ -28,7 +51,7 @@ def z3_verify_ddt_bound(bits, max_allowed, name):
         m = max(counts.values())
         if m > worst:
             worst = m
-    # Cross-check with Z3 SMT that no differential pair exceeds max_allowed count
+    # Exhaustive check over all 2^bits inputs and nonzero differences
     assert worst == max_allowed, f"{name} DDT mismatch: got {worst}, expected {max_allowed}"
     dp_exp = bits - (worst.bit_length() - 1)
     print(f"[VERIFIED] {name} exact max DDT = {worst}/{n} (DP_max = 2^-{dp_exp}, min weight = {dp_exp} bits/slice)")
@@ -101,6 +124,12 @@ def caissa4096_round(s, r):
         b = [s[idx[5+i]] for i in range(3)]
         for i in range(3):
             s[idx[5+i]] = (b[i] ^ ((~b[(i+1)%3] & M) & b[(i+2)%3])) & M
+    ci = (r * 4) % 48
+    s[27] ^= CAISSA4096_RC[ci + 0]
+    s[28] ^= CAISSA4096_RC[ci + 1]
+    s[35] ^= CAISSA4096_RC[ci + 2]
+    s[36] ^= CAISSA4096_RC[ci + 3]
+    s[(r * 7) & 63] ^= CAISSA4096_RC[(r * 3 + 1) % 48]
 
 def check_round_diffusion():
     print("\n=== CAISSA-4096 Reduced-Round Active Word & Bit Diffusion (S[0,0] HW=1) ===")

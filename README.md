@@ -10,7 +10,7 @@ Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zer
 [![NIST SP 800-22](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/nist-sp800-22.yml/badge.svg)](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/nist-sp800-22.yml)
 [![cppcheck](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/static-analysis-cppcheck.yml/badge.svg)](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/static-analysis-cppcheck.yml)
 [![DOI](https://img.shields.io/badge/Zenodo%20DOI-10.5281%2Fzenodo.25724626-blue)](https://doi.org/10.5281/zenodo.25724626)
-[![Throughput](https://img.shields.io/badge/C99%20AVX2-1%2C631.3%20MB%2Fs-brightgreen)](#verified-benchmarks--security-audits)
+[![Throughput](https://img.shields.io/badge/C99%20AVX2%20(4%20vCPU%20OpenMP%208r%20CTR)-1%2C631.3%20MB%2Fs-brightgreen)](#verified-benchmarks--security-audits)
 [![TestU01 BigCrush](https://img.shields.io/badge/TestU01%20BigCrush-160%2F160%20PASSED-brightgreen)](#verified-benchmarks--security-audits)
 [![TestU01 Crush](https://img.shields.io/badge/TestU01%20Crush-144%2F144%20PASSED-brightgreen)](#verified-benchmarks--security-audits)
 [![PractRand](https://img.shields.io/badge/PractRand%20v0.95-1%20TB%20%2F%200%20Anomalies-brightgreen)](#verified-benchmarks--security-audits)
@@ -44,7 +44,7 @@ Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zer
 | **TestU01 1.2.3 `BigCrush`** | `CAISSA-4096` (8r, direct C AVX2) | **160 / 160 statistics — All tests were passed** (`2h 06m 03s`) | **PASS** |
 | **TestU01 1.2.3 `Crush`** | `CAISSA-4096` (8r, direct C AVX2) | **144 / 144 statistics — All tests were passed** (`19m 56s`) | **PASS** |
 | **PractRand v0.95** | `CAISSA-4096` (8r) & `CAISSA-2048` | **1 TB ($2^{40}$ B), 397 tests, 0 anomalies** (`4051s`, [public run 52639153155](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/52639153155)) | **PASS** |
-| **Microsoft Z3 SMT Proofs** | `QF_BV` formal bit-vector solver | **5 / 5 theorems UNSAT** (bijectivity on $2^{256}$ & anti-slide) | **PROVEN** |
+| **Microsoft Z3 SMT Proofs** | `QF_BV` formal bit-vector solver | **5 / 5 theorems UNSAT** (bijectivity on $2^{256}$ & zero-fixed-point) | **PROVEN** |
 | **C99 AEAD + SIV (`caissa4096_aead.h`)** | Valgrind Secret-Taint CT + ASan + UBSan | **0 errors from 0 contexts** • stack-zeroized • endian-safe | **0 ERRORS** |
 | **C99 AVX2 Single-Thread & OpenMP** | Same-CPU 1T (`i5-8365U`) & 4 vCPU (`Xeon`) | **1T:** `520.3 MB/s` CTR (8r), `392.6 MB/s` CTR (12r), `165.7 MB/s` AEAD (12r); **4 vCPU OpenMP:** `1,631.3 MB/s` (8r). *(Note: HW AES-256-GCM & pure-SW ChaCha20-Poly1305 remain faster single-threaded.)* | **VERIFIED** |
 | **Nonce-Misuse-Resistant SIV (No AES-NI)** | `AMD EPYC 9V45` (64 MB, 1-core, [run 52349042006](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/52349042006)) | **`358.5 MB/s` (8r) • `268.8 MB/s` (12r)** vs `145.3 MB/s` OpenSSL AES-256-GCM-SIV (**`2.47×` / `1.85×` faster**) | **PASS** |

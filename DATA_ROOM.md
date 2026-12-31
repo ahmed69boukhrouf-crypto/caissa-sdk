@@ -36,7 +36,7 @@
 
 ### Explicit Limitations (No Hype)
 1. **No paid third-party cryptanalytic audit yet.** Do **not** deploy `CAISSA` to protect life-safety or regulated production data without an independent external cryptographic review (e.g., Trail of Bits, Quarkslab, NCC Group, Kudelski).
-2. **ARM64 / WASM builds currently use scalar 12-round sponge (`64.9 MB/s` SIV 8r on `Neoverse-N2`).** Adding ARM64 NEON 2-lane/4-lane intrinsics is planned for a future release. On x86-64 without AES-NI, the 4-lane AVX2 Merkle-Sponge MAC already beats `OpenSSL AES-256-GCM-SIV` by **`1.85×` (12r)** and **`2.47×` (8r)** (`268.8` / `358.5` vs `145.3 MB/s`).
+2. **ARM64 NEON 2-lane intrinsics (`caissa4096_block2x_neon`, `caissa4096_permute2x_neon`) are implemented and verified bit-for-bit identical to scalar in CI.** Freestanding WASM builds currently use scalar C99 (`19,047 B`, zero imports). On x86-64 without AES-NI, the 4-lane AVX2 Merkle-Sponge MAC already beats `OpenSSL AES-256-GCM-SIV` by **`1.85×` (12r)** and **`2.47×` (8r)** (`268.8` / `358.5` vs `145.3 MB/s`).
 3. **Not FIPS 140-3 / Common Criteria certified.**
 
 ---
@@ -48,8 +48,8 @@
 | **State Width** | **4096-bit** (8×8×64b) | 320-bit | 512-bit (cipher) | 128-bit |
 | **All-in-One Construction** | Hash + AEAD + SIV + KDF + XOF | Hash + AEAD + XOF | Cipher + MAC | SIV AEAD only |
 | **Zero Lookup Tables / CT** | Yes | Yes | Yes | Needs HW AES-NI |
-| **Speed Drop w/o AES-NI** | **0%** (`268.8 MB/s` 12r · `358.5 MB/s` 8r) | Low | ~2.8× drop | **3.5× drop** (`502 → 145 MB/s`) |
-| **Zero-Dep WASM Size** | **15,830 B** raw (`7,453 B` zip) | ~5–12 KB | ~10–25 KB | Rare / large |
+| **Speed Drop w/o AES-NI** | **0%** (`268.8 MB/s` 12r · `358.5 MB/s` 8r) | Low | 0% (ARX/AVX2, no AES-NI) | **3.5× drop** (`502 → 145 MB/s`) |
+| **Zero-Dep WASM Size** | **19,047 B** raw (zero-dep, incl. 4-lane MAC) | ~5–12 KB | ~10–25 KB | Rare / large |
 | **External Academic Audits** | **Pending (Open Challenge)** | Extensive (NIST) | Extensive (IETF) | Extensive (RFC 8452) |
 
 ---
@@ -60,7 +60,7 @@
 |---|---|---|
 | **TestU01 1.2.3 BigCrush** | `CAISSA-2048-Pure` run `52316283460` | `160 / 160 PASS` (`02:06:03`) |
 | **TestU01 1.2.3 Crush** | `CAISSA-2048-Pure` run `52307713015` | `144 / 144 PASS` (`00:19:57`) |
-| **PractRand v0.95 (256 GB)** | `CAISSA-2048-Pure` run `52316272554` | `369 tests, 0 anomalies` |
+| **PractRand v0.95 (1 TB)** | `caissa-sdk` run [`52639153155`](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/52639153155) | `397 tests, 0 anomalies` |
 | **Public Audit (Z3 + DDT/LAT + Valgrind + OSS-Fuzz)** | `caissa-sdk` run [`52346340871`](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/52346340871) | `success`, `0 annotations` |
 | **WASM Build & SIV/ARM64/No-AES-NI Bench** | `caissa-sdk` run [`52349042006`](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/52349042006) | `success`, `0 annotations`, SIV `2.47×` faster vs no-AES-NI GCM-SIV |
 | **Public SDK CI (C99/Py/JS/Rust KATs)** | `caissa-sdk` run [`52344427133`](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/52344427133) | `success`, `0 annotations` |

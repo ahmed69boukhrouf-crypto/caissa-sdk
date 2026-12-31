@@ -47,11 +47,13 @@ export async function loadCaissa4096Wasm(wasmBytesOrUrl) {
   function hash(data, outLen = 32) {
     const input = data instanceof Uint8Array ? data : new Uint8Array(data);
     const { ptrs: [pIn, pOut], end } = allocLayout([input.length, outLen]);
-    new Uint8Array(memory.buffer, pIn, input.length).set(input);
-    ex.caissa_wasm_hash(pIn, input.length, pOut, outLen);
-    const out = new Uint8Array(memory.buffer, pOut, outLen).slice();
-    wipe(heapBase, end - heapBase);
-    return out;
+    try {
+      new Uint8Array(memory.buffer, pIn, input.length).set(input);
+      ex.caissa_wasm_hash(pIn, input.length, pOut, outLen);
+      return new Uint8Array(memory.buffer, pOut, outLen).slice();
+    } finally {
+      wipe(heapBase, end - heapBase);
+    }
   }
 
   function sivEncrypt(key32, nonce16, plaintext, aad = new Uint8Array(0)) {
@@ -61,20 +63,22 @@ export async function loadCaissa4096Wasm(wasmBytesOrUrl) {
     const { ptrs: [pKey, pNonce, pAad, pBuf, pSyn, pTag], end } = allocLayout([
       32, 16, aad.length, plaintext.length, 16, 32,
     ]);
-    const mem = new Uint8Array(memory.buffer);
-    mem.set(key32, pKey);
-    mem.set(nonce16, pNonce);
-    if (aad.length) mem.set(aad, pAad);
-    if (plaintext.length) mem.set(plaintext, pBuf);
-    ex.caissa_wasm_siv_encrypt(pKey, pNonce, pAad, aad.length, pBuf, plaintext.length, pSyn, pTag);
-    const view = new Uint8Array(memory.buffer);
-    const res = {
-      ciphertext: view.slice(pBuf, pBuf + plaintext.length),
-      syntheticNonce: view.slice(pSyn, pSyn + 16),
-      tag: view.slice(pTag, pTag + 32),
-    };
-    wipe(heapBase, end - heapBase);
-    return res;
+    try {
+      const mem = new Uint8Array(memory.buffer);
+      mem.set(key32, pKey);
+      mem.set(nonce16, pNonce);
+      if (aad.length) mem.set(aad, pAad);
+      if (plaintext.length) mem.set(plaintext, pBuf);
+      ex.caissa_wasm_siv_encrypt(pKey, pNonce, pAad, aad.length, pBuf, plaintext.length, pSyn, pTag);
+      const view = new Uint8Array(memory.buffer);
+      return {
+        ciphertext: view.slice(pBuf, pBuf + plaintext.length),
+        syntheticNonce: view.slice(pSyn, pSyn + 16),
+        tag: view.slice(pTag, pTag + 32),
+      };
+    } finally {
+      wipe(heapBase, end - heapBase);
+    }
   }
 
   function sivDecrypt(key32, syntheticNonce16, ciphertext, tag32, aad = new Uint8Array(0)) {
@@ -84,16 +88,18 @@ export async function loadCaissa4096Wasm(wasmBytesOrUrl) {
     const { ptrs: [pKey, pSyn, pAad, pBuf, pTag], end } = allocLayout([
       32, 16, aad.length, ciphertext.length, 32,
     ]);
-    const mem = new Uint8Array(memory.buffer);
-    mem.set(key32, pKey);
-    mem.set(syntheticNonce16, pSyn);
-    if (aad.length) mem.set(aad, pAad);
-    if (ciphertext.length) mem.set(ciphertext, pBuf);
-    mem.set(tag32, pTag);
-    const ok = ex.caissa_wasm_siv_decrypt(pKey, pSyn, pAad, aad.length, pBuf, ciphertext.length, pTag);
-    const pt = ok ? new Uint8Array(memory.buffer).slice(pBuf, pBuf + ciphertext.length) : null;
-    wipe(heapBase, end - heapBase);
-    return pt;
+    try {
+      const mem = new Uint8Array(memory.buffer);
+      mem.set(key32, pKey);
+      mem.set(syntheticNonce16, pSyn);
+      if (aad.length) mem.set(aad, pAad);
+      if (ciphertext.length) mem.set(ciphertext, pBuf);
+      mem.set(tag32, pTag);
+      const ok = ex.caissa_wasm_siv_decrypt(pKey, pSyn, pAad, aad.length, pBuf, ciphertext.length, pTag);
+      return ok ? new Uint8Array(memory.buffer).slice(pBuf, pBuf + ciphertext.length) : null;
+    } finally {
+      wipe(heapBase, end - heapBase);
+    }
   }
 
   return { hash, sivEncrypt, sivDecrypt, raw: ex };

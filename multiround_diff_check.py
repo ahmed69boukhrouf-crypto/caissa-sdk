@@ -1,19 +1,39 @@
 """
-multiround_diff_check.py — Reproducible Multi-Round Differential & Active-Slice Analysis
-for CAISSA-4096 (Pure v2.1) using Microsoft Z3 SMT + Exhaustive Sparse Input Testing.
+multiround_diff_check.py — Single-Slice Chi Branch-Number Check & Empirical 512-Trial Diffusion Check
+for CAISSA-4096 (Pure v2.1) using Microsoft Z3 Optimize + Sparse Single-Bit Perturbations.
 
-What this proves (and honestly what it does NOT claim):
-  1. Exhaustively tests ALL 64 single-word HW=1 input differences (64 positions x 8 bit-offsets = 512 trials)
-     across Rounds 1..4 of CAISSA-4096 to verify ZERO invariant subspaces and exact minimum active words/bits.
-  2. Uses Z3 SMT (QF_BV + Optimize) on the Chi-5 and Chi-3 nonlinear layers to prove the exact minimum
-     differential weight (bits) for k = 1..4 simultaneously active slices, giving a conservative
-     lower bound on Chi-only trail weight.
-  3. Explicitly notes that full 4096-bit MILP global optimality across all 64 ARX additions requires
-     dedicated multi-core MILP solvers (Gurobi/SCIP) and independent academic review.
+What this checks (and honestly what it does NOT claim):
+  1. Uses Z3 Optimize (QF_BV) on a single Chi-5 and a single Chi-3 bit-slice to compute the exact
+     minimum differential branch number min(HW(dx) + HW(dy)) over all nonzero dx.
+  2. Runs 512 empirical single-bit perturbation trials per round (64 word positions x 8 bit offsets,
+     comparing against the all-zero base state under the full CAISSA-4096 round including iota_t
+     round constants) across Rounds 1..4 to measure active-word and Hamming-weight diffusion.
+  3. Explicitly notes that these empirical diffusion trials do NOT prove absence of invariant
+     subspaces or multi-round trail lower bounds; global multi-round bounds over the 4096-bit
+     ARX + Chi_{5+3} state require dedicated MILP/SAT/CP modeling and independent academic review.
 """
 from z3 import BitVec, BitVecVal, If, Optimize, Sum, sat
 
 M64 = 0xFFFFFFFFFFFFFFFF
+
+CAISSA4096_RC = [
+    0x0CC4A61194F81760, 0x261DC1F2B8A998C8, 0x5815A7BE0543C11C,
+    0x70B7ED67FC9B5C42, 0xA1513C69681AD6D4, 0x44F9363580E83D02,
+    0x720DCDFD9DBA5B44, 0xB467369E08EFD70E, 0xCA320B75E2B634F9,
+    0x34E0D42E61A33F99, 0x49C7D9BDE4E071F7, 0x87ABB9F2087207ED,
+    0xC463A2FC42C92B5E, 0xEC3FC3F38A10EA02, 0x27277F6D1A6F06BE,
+    0x610BEBF29DB2FAF5, 0x7420B49EDC5A21EE, 0xD1FD8A3396BDEEE8,
+    0xE477359432DCA729, 0x092197F60194ADC1, 0x1B530C95F8B3DEF8,
+    0x869D6342F6D22822, 0xEEE52E4FB5F41185, 0x11076689F6AFF6B0,
+    0x21FBA37BBCAD59C3, 0x43AB9FB62162BB7F, 0x75A9F91D5813E9E8,
+    0x86305019D3D95C9E, 0xD7CD8173F479197A, 0x07FE00FF606FAC41,
+    0x379F513F856FC7A9, 0x66B651A8AB0E883B, 0x764AB8429C65817E,
+    0xA4B06BE193B8CE0D, 0xC3578C15393DBE7B, 0xD2962A53C75DE5C1,
+    0x1E039F40EE65E7F5, 0x857B7BEE690D3012, 0xA29BF2DEFE493534,
+    0xB11A32E8D06C3DDC, 0xCDF34E803FD487D1, 0x318304261D998C2E,
+    0x5B89092B8FBEF3E8, 0xA0C06A13C70B322B, 0xAE79842F2857AAD9,
+    0xC9CDA6892035228A, 0xF281F2397B1D4610, 0x284125920F32F7F8,
+]
 
 def rotl64(x, k):
     return ((x << k) | (x >> (64 - k))) & M64
@@ -48,6 +68,12 @@ def caissa4096_round(s, r):
         b = [s[idx[5+i]] for i in range(3)]
         for i in range(3):
             s[idx[5+i]] = (b[i] ^ ((~b[(i+1)%3] & M64) & b[(i+2)%3])) & M64
+    ci = (r * 4) % 48
+    s[27] ^= CAISSA4096_RC[ci + 0]
+    s[28] ^= CAISSA4096_RC[ci + 1]
+    s[35] ^= CAISSA4096_RC[ci + 2]
+    s[36] ^= CAISSA4096_RC[ci + 3]
+    s[(r * 7) & 63] ^= CAISSA4096_RC[(r * 3 + 1) % 48]
 
 def z3_chi_min_weight_check():
     """Prove via Z3 Optimize that any nonzero dx on Chi-5 has >= 1 active output bit

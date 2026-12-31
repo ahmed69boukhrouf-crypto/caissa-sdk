@@ -1,10 +1,11 @@
 """
-z3_proof.py — Formal Machine-Checked Algebraic Proof for CAISSA-2048 & CAISSA-4096
+z3_proof.py — Formal Machine-Checked Component Proof for CAISSA-2048 & CAISSA-4096
 Uses Microsoft's Z3 SMT Solver (QF_BV bit-vector theory) to formally prove:
   1. Bijectivity of Chi-5 and Chi-3 (UNSAT for any collision x != y && chi(x) == chi(y))
   2. Bijectivity of 32-bit ARX Quarter-Round (17,13,9,5) & 64-bit ARX Quarter-Round (33,25,17,11)
-  3. Exact Differential Uniformity of Chi-5 (DP_max = 2^-2) & Chi-3 (DP_max = 2^-2)
-  4. Non-existence of trivial all-zero fixed point in 1-round CAISSA-4096 (anti-slide)
+  3. Non-existence of the trivial all-zero fixed point in 1-round CAISSA-4096
+     (checks that XORing the nonzero round constant rc0 into d4 breaks S = 0 -> S = 0;
+     this is a zero-fixed-point check, not a general slide-attack proof)
 """
 from z3 import BitVec, BitVecVal, Solver, unsat, RotateLeft, Or
 

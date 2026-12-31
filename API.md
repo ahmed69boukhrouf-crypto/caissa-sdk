@@ -1,6 +1,6 @@
 # CAISSA-2048 & CAISSA-4096 Pure SDK — API Reference
 
-> **Status:** `CAISSA-2048` and `CAISSA-4096 Pure` are experimental research primitives (Zenodo DOI: `10.5281/zenodo.25724626`, IACR ePrint `xxxx/114899`). Do not use standalone for production confidentiality until independent third-party cryptanalysis is complete. For real files today, use `CAISSA Vault` Hybrid mode (`CAISSA-4096 SIV + NIST AES-256-GCM`).
+> **Status:** `CAISSA-2048` and `CAISSA-4096 Pure` are experimental research primitives (Zenodo DOI: `10.5281/zenodo.25724626`, IACR ePrint `xxxx/114959`). Do not use standalone for production confidentiality until independent third-party cryptanalysis is complete. For real files today, use `CAISSA Vault` Hybrid mode (`CAISSA-4096 SIV + NIST AES-256-GCM`).
 
 ---
 
@@ -32,9 +32,9 @@
 - `int caissa4096_aead_decrypt(const uint8_t key32[32], const uint8_t nonce16[16], const uint8_t *aad, size_t aad_len, uint8_t *buf, size_t len, const uint8_t expected_tag32[32])`
   - Verifies 32-byte tag in constant time before decrypting. Returns `1` on success, `0` on auth failure (never releases unauthenticated plaintext).
 - `void caissa4096_siv_encrypt(const uint8_t key32[32], const uint8_t nonce16[16], const uint8_t *aad, size_t aad_len, uint8_t *buf, size_t len, uint8_t syn_nonce16[16], uint8_t tag32[32])`
-  - Nonce-misuse-resistant Merkle-Sponge SIV encryption.
+  - Two-stage Synthetic-Nonce Encrypt-then-MAC (`SIV-then-EtM`) encryption: derives `syn_nonce16` from `MAC(key, nonce16, aad, plaintext)`, then encrypts under `(key, syn_nonce16)` and computes 256-bit EtM `tag32` over `(syn_nonce16, aad, ciphertext)` (`48`-byte overhead `syn_nonce16 || tag32`). **Key separation:** do not reuse the same 32-byte master key between `caissa4096_aead_encrypt` and `caissa4096_siv_encrypt`.
 - `int caissa4096_siv_decrypt(const uint8_t key32[32], const uint8_t syn_nonce16[16], const uint8_t *aad, size_t aad_len, uint8_t *buf, size_t len, const uint8_t expected_tag32[32])`
-  - Constant-time SIV verification and decryption. Returns `1` on success, `0` on rejection.
+  - Synthetic-Nonce EtM decryption: verifies the 256-bit EtM tag `expected_tag32` in constant time before decrypting (does not re-derive or re-verify `syn_nonce16` against the recovered plaintext). Returns `1` on success, `0` on rejection. **Key separation:** do not reuse keys between `caissa4096_aead_encrypt` and `caissa4096_siv_encrypt`.
 
 ---
 
