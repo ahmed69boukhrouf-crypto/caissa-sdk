@@ -22,6 +22,7 @@ void *memset(void *dst, int c, size_t n) {
     uint8_t *d = (uint8_t *)dst;
     uint8_t v = (uint8_t)c;
     for (size_t i = 0; i < n; i++) d[i] = v;
+    /* cppcheck-suppress uninitvar */
     return dst;
 }
 
