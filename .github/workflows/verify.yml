@@ -49,5 +49,11 @@ jobs:
           python3 verify_binary_ct.py
           node caissa2048.mjs
           rustc -O caissa2048.rs -o test_rs && ./test_rs
-          rustc -O caissa512.rs -o test_c512_rs && ./test_c512_rs
+          rustc -O caissa512.rs -o test_c512_rs
+          C_TAG=$(./test_caissa512 | grep '^CAISSA512_DUPLEX_TAG=')
+          R_TAG=$(./test_c512_rs | grep '^CAISSA512_DUPLEX_TAG=')
+          echo "C99  $C_TAG"
+          echo "Rust $R_TAG"
+          test "$C_TAG" = "$R_TAG"
+          echo "[PASS] C99 AVX2 == Pure Rust CAISSA-512 1-Pass Duplex AEAD bit-for-bit!"
           echo "[PASS] ALL PUBLIC SDK CHECKS GREEN!"

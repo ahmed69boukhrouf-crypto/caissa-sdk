@@ -134,6 +134,9 @@ int main(void) {
         memcmp(dmsg, dorig, 1029) != 0) {
         fprintf(stderr, "[FAIL] CAISSA-512 Duplex AEAD round-trip failed!\n"); free(buf); return 1;
     }
+    printf("CAISSA512_DUPLEX_TAG=");
+    for (int i = 0; i < 32; i++) printf("%02x", tag[i]);
+    printf("\n");
     printf("[PASS] CAISSA-512 1-Pass 8-Lane Duplex AEAD round-trip, tamper rejection & zeroize!\n");
     free(buf);
 #endif

@@ -1,6 +1,7 @@
 /* bench_vs_openssl.c — Fair head-to-head throughput benchmark on the SAME CPU */
 #include "caissa4096.h"
 #include "caissa4096_aead.h"
+#include "caissa512.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -87,14 +88,30 @@ int main(void) {
 
     double sha3_1c = bench_evp_hash(EVP_sha3_256(), buf, sz);
     double sha2_1c = bench_evp_hash(EVP_sha256(), buf, sz);
+    double blake2b_1c = bench_evp_hash(EVP_blake2b512(), buf, sz);
     double chacha_1c = bench_evp_cipher(EVP_chacha20(), k32, iv16, buf, sz);
+    double chacha_p1305_1c = bench_evp_cipher(EVP_chacha20_poly1305(), k32, iv16, buf, sz);
     double aes_ni_1c = bench_evp_cipher(EVP_aes_256_ctr(), k32, iv16, buf, sz);
 
-    printf("\n--- Single-Core (1-core) ---\n");
-    printf("RESULT|CAISSA-4096 (8r, 1-core)|%.1f\n", c8_1c);
-    printf("RESULT|CAISSA-4096 (12r, 1-core)|%.1f\n", c12_1c);
+    uint8_t digest[32], tag[32];
+    t0 = now_sec(); caissa4096_hash_tree(buf, sz, digest); double c4096_th_1c = 128.0 / (now_sec() - t0); g_sink ^= digest[0];
+    t0 = now_sec(); caissa512_hash_r(buf, sz, digest, 12); double c512_h12_1c = 128.0 / (now_sec() - t0); g_sink ^= digest[0];
+    t0 = now_sec(); caissa512_hash_r(buf, sz, digest, 8);  double c512_h8_1c  = 128.0 / (now_sec() - t0); g_sink ^= digest[0];
+    t0 = now_sec(); caissa512_duplex8x_encrypt_r(k32, iv16, NULL, 0, buf, sz, tag, 12); double c512_d12_1c = 128.0 / (now_sec() - t0); g_sink ^= tag[0];
+    t0 = now_sec(); caissa512_duplex8x_encrypt_r(k32, iv16, NULL, 0, buf, sz, tag, 8);  double c512_d8_1c  = 128.0 / (now_sec() - t0); g_sink ^= tag[0];
+
+    printf("\n--- Single-Core (1-core, Same-CPU 128 MB) ---\n");
+    printf("RESULT|CAISSA-512 Tree-Hash (8r, 1-core)|%.1f\n", c512_h8_1c);
+    printf("RESULT|CAISSA-512 Tree-Hash (12r, 1-core)|%.1f\n", c512_h12_1c);
+    printf("RESULT|CAISSA-512 1-Pass Duplex AEAD (8r, 1-core)|%.1f\n", c512_d8_1c);
+    printf("RESULT|CAISSA-512 1-Pass Duplex AEAD (12r, 1-core)|%.1f\n", c512_d12_1c);
+    printf("RESULT|CAISSA-4096 Tree-Hash (12r, 1-core)|%.1f\n", c4096_th_1c);
+    printf("RESULT|CAISSA-4096 CTR (8r, 1-core)|%.1f\n", c8_1c);
+    printf("RESULT|CAISSA-4096 CTR (12r, 1-core)|%.1f\n", c12_1c);
+    printf("RESULT|OpenSSL BLAKE2b-512 (1-core)|%.1f\n", blake2b_1c);
     printf("RESULT|OpenSSL SHA3-256 (1-core)|%.1f\n", sha3_1c);
     printf("RESULT|OpenSSL SHA-256 (1-core)|%.1f\n", sha2_1c);
+    printf("RESULT|OpenSSL ChaCha20-Poly1305 (1-core)|%.1f\n", chacha_p1305_1c);
     printf("RESULT|OpenSSL ChaCha20 (1-core)|%.1f\n", chacha_1c);
     printf("RESULT|OpenSSL AES-256-CTR (1-core, HW)|%.1f\n", aes_ni_1c);
     printf("\n--- Multi-Core (%d threads OpenMP) ---\n", nthreads);

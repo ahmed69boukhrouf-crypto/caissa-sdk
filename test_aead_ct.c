@@ -1,5 +1,6 @@
 /* Valgrind Secret-Taint CT + Functional + SIV Misuse Test for caissa4096_aead.h */
 #include "caissa4096_aead.h"
+#include "caissa512.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <valgrind/memcheck.h>
@@ -135,5 +136,20 @@ int main(void) {
         fprintf(stderr, "[FAIL] Strict SIV round-trip failed!\n"); return 1;
     }
     printf("[PASS] Strict RFC 5297-style SIV (SIV1 + S' re-verification + zeroize) under Valgrind CT\n");
+
+    /* 6. CAISSA-512 1-Pass 8-Lane Duplex AEAD under Valgrind Secret-Taint CT */
+    uint8_t d512[1029], d512_orig[1029], d512_tag[32];
+    for (int i = 0; i < 1029; i++) d512[i] = d512_orig[i] = (uint8_t)((i * 43) ^ 0x3C);
+#ifdef CAISSA_VALGRIND_CT
+    VALGRIND_MAKE_MEM_UNDEFINED(d512, sizeof(d512));
+#endif
+    caissa512_duplex8x_encrypt_r(key, nonce, (const uint8_t *)"DUP-CT", 6, d512, sizeof(d512), d512_tag, CAISSA512_ROUNDS);
+    int ok_d512 = caissa512_duplex8x_decrypt_r(key, nonce, (const uint8_t *)"DUP-CT", 6, d512, sizeof(d512), d512_tag, CAISSA512_ROUNDS);
+    VALGRIND_MAKE_MEM_DEFINED(&ok_d512, sizeof(ok_d512));
+    VALGRIND_MAKE_MEM_DEFINED(d512, sizeof(d512));
+    if (!ok_d512 || memcmp(d512, d512_orig, sizeof(d512)) != 0) {
+        fprintf(stderr, "[FAIL] CAISSA-512 1-Pass Duplex AEAD Valgrind CT round-trip failed!\n"); return 1;
+    }
+    printf("[PASS] CAISSA-512 1-Pass 8-Lane Duplex AEAD under Valgrind Secret-Taint CT (0 secret branches)\n");
     return 0;
 }

@@ -389,6 +389,13 @@ static inline void caissa512_aead_encrypt_r(const uint8_t key32[32], const uint8
     c512_zeroize(k8, sizeof(k8)); c512_zeroize(n4, sizeof(n4));
 }
 
+#ifdef CAISSA_VALGRIND_CT
+#include <valgrind/memcheck.h>
+#define C512_DECLASSIFY(p, sz) VALGRIND_MAKE_MEM_DEFINED((p), (sz))
+#else
+#define C512_DECLASSIFY(p, sz) ((void)0)
+#endif
+
 static inline int caissa512_aead_decrypt_r(const uint8_t key32[32], const uint8_t nonce16[16],
                                            const uint8_t *aad, size_t aad_len,
                                            uint8_t *buf, size_t len, const uint8_t expected_tag32[32],
@@ -397,6 +404,7 @@ static inline int caissa512_aead_decrypt_r(const uint8_t key32[32], const uint8_
     caissa512_split_keys(key32, nonce16, ek, mk, rounds);
     caissa512_tree_core(mk, nonce16, aad, aad_len, buf, len, computed, rounds, 0);
     int ok = c512_ct_equal32(computed, expected_tag32);
+    C512_DECLASSIFY(&ok, sizeof(ok));
     if (!ok) {
         c512_zeroize(ek, sizeof(ek)); c512_zeroize(mk, sizeof(mk)); c512_zeroize(computed, sizeof(computed));
         return 0;
@@ -602,6 +610,7 @@ static inline int caissa512_duplex8x_decrypt_r(const uint8_t key32[32], const ui
     uint8_t computed[32];
     caissa512_duplex8x_core(key32, nonce16, aad, aad_len, buf, len, computed, rounds, 1);
     int ok = c512_ct_equal32(computed, expected_tag32);
+    C512_DECLASSIFY(&ok, sizeof(ok));
     c512_zeroize(computed, sizeof(computed));
     if (!ok) {
         if (len > 0) c512_zeroize(buf, len);

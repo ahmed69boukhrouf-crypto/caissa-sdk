@@ -179,5 +179,8 @@ fn main() {
     assert!(!ct_equal32(&tag, &bad_tag), "Tampered ciphertext accepted!");
     let ok_tag = duplex8x_core(&key, &nonce, b"DUP-AAD", &mut buf, 12, true);
     assert!(ct_equal32(&tag, &ok_tag) && buf == orig, "Rust CAISSA-512 Duplex AEAD round-trip failed!");
+    print!("CAISSA512_DUPLEX_TAG=");
+    for b in &tag { print!("{:02x}", b); }
+    println!();
     println!("[PASS] Pure Rust CAISSA-512 (R1 16/16 diffusion + 1-Pass Duplex AEAD + CT verify + zeroize)!");
 }
