@@ -26,7 +26,7 @@ Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zer
 - **CAISSA Vault (Free 100% Offline PWA Encryptor — Hybrid + Self-Decrypting `.html` Capsules):** https://ahmed69boukhrouf-crypto.github.io/caissa-2048/vault.html
 - **Live Interactive Locked Capsule Demo (Passphrase `CAISSA2026`):** https://ahmed69boukhrouf-crypto.github.io/caissa-2048/try-capsule.html
 - **Instant Commercial License Checkout (`$99` Indie / `$499` Enterprise White-Label):** https://ko-fi.com/caissacrypto/shop
-- **Official Whitepaper (Zenodo DOI):** https://doi.org/10.5281/zenodo.25724626 (submitted to IACR ePrint `xxxx/114899` & SUPERCOP)
+- **Official Whitepaper (Zenodo v2 DOI):** https://doi.org/10.5281/zenodo.25724626 (revised academic v2.2 submitted to IACR ePrint `xxxx/114959` & SUPERCOP)
 - **Live Interactive Browser Sandbox & KAT Verifier:** https://ahmed69boukhrouf-crypto.github.io/caissa-2048/
 - **API Reference & Contributor Guide:** [API.md](API.md) &bull; [CONTRIBUTING.md](CONTRIBUTING.md)
 - **Enterprise Data Room & Due Diligence:** [DATA_ROOM.md](DATA_ROOM.md) &bull; [PRICING.md](PRICING.md)
@@ -46,7 +46,7 @@ Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zer
 | **PractRand v0.95** | `CAISSA-4096` (8r) & `CAISSA-2048` | **1 TB ($2^{40}$ B), 397 tests, 0 anomalies** (`4051s`, [public run 52639153155](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/52639153155)) | **PASS** |
 | **Microsoft Z3 SMT Proofs** | `QF_BV` formal bit-vector solver | **5 / 5 theorems UNSAT** (bijectivity on $2^{256}$ & anti-slide) | **PROVEN** |
 | **C99 AEAD + SIV (`caissa4096_aead.h`)** | Valgrind Secret-Taint CT + ASan + UBSan | **0 errors from 0 contexts** • stack-zeroized • endian-safe | **0 ERRORS** |
-| **C99 AVX2 + OpenMP Speed** | 4 vCPU &amp; Xeon 6973P-C (128/256 MB) | **`1,631.3 MB/s`** (4 vCPU, 8r) • **`886.7 MB/s`** 1-core (vs `506.7` OpenSSL SHA3-256) | **VERIFIED** |
+| **C99 AVX2 Single-Thread & OpenMP** | Same-CPU 1T (`i5-8365U`) & 4 vCPU (`Xeon`) | **1T:** `520.3 MB/s` CTR (8r), `392.6 MB/s` CTR (12r), `165.7 MB/s` AEAD (12r); **4 vCPU OpenMP:** `1,631.3 MB/s` (8r). *(Note: HW AES-256-GCM & pure-SW ChaCha20-Poly1305 remain faster single-threaded.)* | **VERIFIED** |
 | **Nonce-Misuse-Resistant SIV (No AES-NI)** | `AMD EPYC 9V45` (64 MB, 1-core, [run 52349042006](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/52349042006)) | **`358.5 MB/s` (8r) • `268.8 MB/s` (12r)** vs `145.3 MB/s` OpenSSL AES-256-GCM-SIV (**`2.47×` / `1.85×` faster**) | **PASS** |
 | **SIMD Equivalence & Wycheproof SIV** | `AVX-512`, `AVX2`, `ARM64 NEON` ([run 52364641217](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/52364641217)) | **Bit-for-bit `== Scalar` (66 edge cases incl. `UINT64_MAX`) • `256/256` tag bit-flips rejected** | **PASS** |
 | **WebAssembly (`wasm32 -nostdlib`)** | Browser & Node.js (Hash + AEAD + SIV) | **`19,047 bytes` (18.6 KB, includes 4-lane Merkle-Sponge), zero imports**, SIV round-trip + tamper check | **PASS** |

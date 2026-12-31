@@ -24,5 +24,5 @@ Please allow reasonable time for triage and verification before public disclosur
 
 ## Formal References
 
-- **Whitepaper (Zenodo DOI):** https://doi.org/10.5281/zenodo.25717215
+- **Whitepaper v2 (Zenodo DOI):** https://doi.org/10.5281/zenodo.25724626 *(supersedes v1: https://doi.org/10.5281/zenodo.25717215)*
 - **Live Browser KAT Verifier:** https://ahmed69boukhrouf-crypto.github.io/caissa-2048/

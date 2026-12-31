@@ -77,19 +77,20 @@ CAISSA_EXPORT int caissa_wasm_siv_decrypt(const uint8_t *key32, const uint8_t *s
 static void caissa_wasm_kdf_internal(const uint8_t *pass, size_t pass_len,
                                      const uint8_t salt16[16], uint32_t iters,
                                      uint8_t out_key32[32]) {
-    uint8_t init_buf[80];
-    size_t cap = pass_len < 64 ? pass_len : 64;
-    memcpy(init_buf, salt16, 16);
-    if (cap > 0) memcpy(init_buf + 16, pass, cap);
-    caissa4096_hash(init_buf, 16 + cap, out_key32, 32);
-    if (iters < 1) iters = 1;
+    /* Support arbitrary passphrase lengths without silent truncation:
+     * pre-hash full passphrase to 32 bytes inside WASM linear memory, then iterate with salt. */
+    uint8_t pass_hash[32];
     uint8_t iter_buf[48];
+    caissa4096_hash(pass, pass_len, pass_hash, 32);
     memcpy(iter_buf, salt16, 16);
+    memcpy(iter_buf + 16, pass_hash, 32);
+    caissa4096_hash(iter_buf, 48, out_key32, 32);
+    if (iters < 1) iters = 1;
     for (uint32_t i = 0; i < iters; i++) {
         memcpy(iter_buf + 16, out_key32, 32);
         caissa4096_hash(iter_buf, 48, out_key32, 32);
     }
-    caissa_zeroize(init_buf, sizeof(init_buf));
+    caissa_zeroize(pass_hash, sizeof(pass_hash));
     caissa_zeroize(iter_buf, sizeof(iter_buf));
 }
 

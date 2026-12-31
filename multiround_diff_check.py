@@ -107,19 +107,17 @@ def exhaustive_all_64_positions():
         assert min_active == 64, f"Subspace found at round {rounds}! min_active={min_active}"
         print(f"Round {rounds}: min active words = {min_active}/64 | Hamming weight range = [{min_hw}, {max_hw}] / 4096 ({100.0*min_hw/4096:.1f}%–{100.0*max_hw/4096:.1f}%)")
 
-def conservative_chi_bounds():
-    print("\n=== Conservative Chi-Only Multi-Round Trail Bounds (DP_max = 2^-2 per active slice) ===")
-    # Each round applies Chi_{5+3} across 8 rows x 64 bit-slices = 512 Chi-5 + 512 Chi-3 = 1024 active-capable slices.
-    # For Round 1->2 full diffusion (64/64 active words), even if only 16% of bit-slices activate per round,
-    # weight already vastly exceeds 256 bits.
-    for rounds in (2, 3, 4, 8, 12):
-        # Conservative lower bound using proved 64/64 active words (min 1 bit per word => >= 64 active Chi slices/round after R1)
-        min_slices = 64 * (rounds - 1) if rounds > 1 else 1
-        print(f"  {rounds:2d} rounds: >= {min_slices:3d} active Chi slices (conservative DP <= 2^-{2*min_slices})")
+def print_methodological_note():
+    print("\n=== Methodological Scope (Empirical Diffusion vs. Formal Trail Bounds) ===")
+    print("  NOTE: Single-bit perturbation trials verify 64/64 active-word diffusion by Round 1,")
+    print("  but do NOT constitute a formal multi-round differential/linear trail lower bound.")
+    print("  A previous heuristic extrapolation (min_slices = 64*(R-1)) was retracted following")
+    print("  independent review: active words != independent Chi slices, and global bounds")
+    print("  require multi-word MILP/SAT/CP modeling over modular additions + Chi_{5+3}.")
 
 if __name__ == "__main__":
-    print("=== CAISSA-4096 Multi-Round Differential & SMT Branch Analysis ===")
+    print("=== CAISSA-4096 Empirical Single-Bit Diffusion & Single-Slice Z3 Check ===")
     z3_chi_min_weight_check()
     exhaustive_all_64_positions()
-    conservative_chi_bounds()
-    print("\n[PASS] ALL 512x4 SPARSE DIFFERENTIAL TRIALS & Z3 OPT BOUNDS VERIFIED!")
+    print_methodological_note()
+    print("\n[PASS] ALL 512x4 EMPIRICAL DIFFUSION TRIALS & SINGLE-SLICE Z3 CHECKS VERIFIED!")
