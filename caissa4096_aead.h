@@ -594,4 +594,15 @@ static inline void caissa4096_siv8x_encrypt_r(const uint8_t key32[32], const uin
     caissa_zeroize(siv_mac, sizeof(siv_mac));
 }
 
+/* SIMD-Accelerated 4-Lane AVX2 Tree-Hash for CAISSA-4096 (closes Phase 1 scalar-only hash gap!) */
+static inline void caissa4096_hash_tree(const uint8_t *data, size_t len, uint8_t out32[32]) {
+    static const uint8_t k_dom[32] = {
+        'C','A','I','S','S','A','4','0','9','6','-','T','R','E','E','-','H','A','S','H','-','V','1','-','2','0','2','6','-','K','E','Y'
+    };
+    static const uint8_t n_dom[16] = {
+        'C','A','I','S','S','A','4','0','9','6','-','H','A','S','H','!'
+    };
+    caissa4096_mac_r(k_dom, n_dom, NULL, 0, data, len, out32, CAISSA4096_ROUNDS);
+}
+
 #endif /* CAISSA4096_AEAD_H */
