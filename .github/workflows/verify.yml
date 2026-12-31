@@ -25,7 +25,7 @@ jobs:
           ./test_caissa | grep -q "0498DF4B2701D276F3AA01450250A19691D537C1E553064FE8697F80E12A43A0"
           gcc -O3 -std=c99 -Wall -Wextra -Werror test_argon2id_rfc9106.c -o test_argon2id
           ./test_argon2id
-          gcc -O3 -std=gnu99 -mavx2 -Wall -Wextra -Werror test_caissa512.c -o test_caissa512
+          gcc -O3 -std=gnu99 -march=native -Wall -Wextra -Werror test_caissa512.c -o test_caissa512
           ./test_caissa512
 
       - name: Verify Reduced-Round Challenge Harness (2, 3, 4, 5 rounds)

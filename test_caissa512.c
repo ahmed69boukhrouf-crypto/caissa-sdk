@@ -42,6 +42,25 @@ int main(void) {
     }
     printf("[PASS] CAISSA-512 AVX2 8-lane == Scalar bit-for-bit (incl. counter wraparound)!\n");
 
+#if defined(__AVX512F__)
+    {
+        uint8_t avx512_buf[1024], sca16_buf[1024];
+        memset(avx512_buf, 0x5A, sizeof(avx512_buf));
+        memset(sca16_buf,  0x5A, sizeof(sca16_buf));
+        caissa512_xor16x_avx512(avx512_buf, key8, nonce4, 0xFFFFFFF5ULL, CAISSA512_ROUNDS);
+        for (int l = 0; l < 16; l++) {
+            uint8_t ks[64];
+            caissa512_block_scalar(key8, nonce4, 0xFFFFFFF5ULL + (uint64_t)l, ks, CAISSA512_ROUNDS);
+            for (int j = 0; j < 64; j++) sca16_buf[l * 64 + j] ^= ks[j];
+        }
+        if (memcmp(avx512_buf, sca16_buf, 1024) != 0) {
+            fprintf(stderr, "[FAIL] CAISSA-512 AVX-512 16-lane != Scalar!\n");
+            return 1;
+        }
+        printf("[PASS] CAISSA-512 AVX-512 16-lane == Scalar bit-for-bit (incl. counter wraparound)!\n");
+    }
+#endif
+
     /* 3. Single-threaded 1T AVX2 throughput (32 MB, 12r & 8r) */
     size_t sz = 32u * 1024u * 1024u;
     uint8_t *buf = (uint8_t *)malloc(sz);

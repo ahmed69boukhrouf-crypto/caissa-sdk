@@ -94,6 +94,9 @@ int main(void) {
     double aes_ni_1c = bench_evp_cipher(EVP_aes_256_ctr(), k32, iv16, buf, sz);
 
     uint8_t digest[32], tag[32];
+    uint32_t k512[8] = {1,2,3,4,5,6,7,8}, n512[4] = {9,10,11,12};
+    t0 = now_sec(); caissa512_xor_ctr_r(buf, sz, k512, n512, 8);  double c512_ctr8_1c  = 128.0 / (now_sec() - t0); g_sink ^= buf[0];
+    t0 = now_sec(); caissa512_xor_ctr_r(buf, sz, k512, n512, 12); double c512_ctr12_1c = 128.0 / (now_sec() - t0); g_sink ^= buf[0];
     t0 = now_sec(); caissa4096_hash_tree(buf, sz, digest); double c4096_th_1c = 128.0 / (now_sec() - t0); g_sink ^= digest[0];
     t0 = now_sec(); caissa512_hash_r(buf, sz, digest, 12); double c512_h12_1c = 128.0 / (now_sec() - t0); g_sink ^= digest[0];
     t0 = now_sec(); caissa512_hash_r(buf, sz, digest, 8);  double c512_h8_1c  = 128.0 / (now_sec() - t0); g_sink ^= digest[0];
@@ -101,6 +104,8 @@ int main(void) {
     t0 = now_sec(); caissa512_duplex8x_encrypt_r(k32, iv16, NULL, 0, buf, sz, tag, 8);  double c512_d8_1c  = 128.0 / (now_sec() - t0); g_sink ^= tag[0];
 
     printf("\n--- Single-Core (1-core, Same-CPU 128 MB) ---\n");
+    printf("RESULT|CAISSA-512 CTR (8r, 1-core)|%.1f\n", c512_ctr8_1c);
+    printf("RESULT|CAISSA-512 CTR (12r, 1-core)|%.1f\n", c512_ctr12_1c);
     printf("RESULT|CAISSA-512 Tree-Hash (8r, 1-core)|%.1f\n", c512_h8_1c);
     printf("RESULT|CAISSA-512 Tree-Hash (12r, 1-core)|%.1f\n", c512_h12_1c);
     printf("RESULT|CAISSA-512 1-Pass Duplex AEAD (8r, 1-core)|%.1f\n", c512_d8_1c);

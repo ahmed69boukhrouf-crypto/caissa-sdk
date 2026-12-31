@@ -115,7 +115,39 @@ static void caissa512_block_scalar(const uint32_t key8[8], const uint32_t nonce4
 
 #if defined(__AVX2__)
 static inline __m256i c512_rotl32_avx2(__m256i x, int k) {
+#if defined(__AVX512VL__)
+    return _mm256_rol_epi32(x, k);
+#else
     return _mm256_or_si256(_mm256_slli_epi32(x, k), _mm256_srli_epi32(x, 32 - k));
+#endif
+}
+
+/* In-register 8x8 32-bit matrix transpose (involution: works for load & store) */
+static inline void c512_transpose8x8_avx2(__m256i v[8]) {
+    __m256i t0 = _mm256_unpacklo_epi32(v[0], v[1]);
+    __m256i t1 = _mm256_unpackhi_epi32(v[0], v[1]);
+    __m256i t2 = _mm256_unpacklo_epi32(v[2], v[3]);
+    __m256i t3 = _mm256_unpackhi_epi32(v[2], v[3]);
+    __m256i t4 = _mm256_unpacklo_epi32(v[4], v[5]);
+    __m256i t5 = _mm256_unpackhi_epi32(v[4], v[5]);
+    __m256i t6 = _mm256_unpacklo_epi32(v[6], v[7]);
+    __m256i t7 = _mm256_unpackhi_epi32(v[6], v[7]);
+    __m256i u0 = _mm256_unpacklo_epi64(t0, t2);
+    __m256i u1 = _mm256_unpackhi_epi64(t0, t2);
+    __m256i u2 = _mm256_unpacklo_epi64(t1, t3);
+    __m256i u3 = _mm256_unpackhi_epi64(t1, t3);
+    __m256i u4 = _mm256_unpacklo_epi64(t4, t6);
+    __m256i u5 = _mm256_unpackhi_epi64(t4, t6);
+    __m256i u6 = _mm256_unpacklo_epi64(t5, t7);
+    __m256i u7 = _mm256_unpackhi_epi64(t5, t7);
+    v[0] = _mm256_permute2x128_si256(u0, u4, 0x20);
+    v[1] = _mm256_permute2x128_si256(u1, u5, 0x20);
+    v[2] = _mm256_permute2x128_si256(u2, u6, 0x20);
+    v[3] = _mm256_permute2x128_si256(u3, u7, 0x20);
+    v[4] = _mm256_permute2x128_si256(u0, u4, 0x31);
+    v[5] = _mm256_permute2x128_si256(u1, u5, 0x31);
+    v[6] = _mm256_permute2x128_si256(u2, u6, 0x31);
+    v[7] = _mm256_permute2x128_si256(u3, u7, 0x31);
 }
 
 #define C512_QR_AVX2(a, b, c, d) do { \
@@ -127,11 +159,19 @@ static inline __m256i c512_rotl32_avx2(__m256i x, int k) {
 
 static inline void c512_chi5_avx2(__m256i *s, int i0, int i1, int i2, int i3, int i4) {
     __m256i a0 = s[i0], a1 = s[i1], a2 = s[i2], a3 = s[i3], a4 = s[i4];
+#if defined(__AVX512VL__)
+    s[i0] = _mm256_ternarylogic_epi32(a0, a1, a2, 0xD2);
+    s[i1] = _mm256_ternarylogic_epi32(a1, a2, a3, 0xD2);
+    s[i2] = _mm256_ternarylogic_epi32(a2, a3, a4, 0xD2);
+    s[i3] = _mm256_ternarylogic_epi32(a3, a4, a0, 0xD2);
+    s[i4] = _mm256_ternarylogic_epi32(a4, a0, a1, 0xD2);
+#else
     s[i0] = _mm256_xor_si256(a0, _mm256_andnot_si256(a1, a2));
     s[i1] = _mm256_xor_si256(a1, _mm256_andnot_si256(a2, a3));
     s[i2] = _mm256_xor_si256(a2, _mm256_andnot_si256(a3, a4));
     s[i3] = _mm256_xor_si256(a3, _mm256_andnot_si256(a4, a0));
     s[i4] = _mm256_xor_si256(a4, _mm256_andnot_si256(a0, a1));
+#endif
 }
 
 /* 8-lane AVX2 permutation core (register-resident in 16 YMM registers) */
@@ -279,19 +319,11 @@ static void caissa512_tree_core(const uint8_t *key32, const uint8_t *nonce16,
             s[i] = _mm256_set_epi32((int)lane[7][i], (int)lane[6][i], (int)lane[5][i], (int)lane[4][i],
                                     (int)lane[3][i], (int)lane[2][i], (int)lane[1][i], (int)lane[0][i]);
         while (data_len - off >= 256u) {
-            for (int i = 0; i < 8; i++) {
-                size_t bo = (size_t)i * 4u;
-                __m256i d = _mm256_set_epi32(
-                    (int)c512_load_le32(data + off + 224u + bo),
-                    (int)c512_load_le32(data + off + 192u + bo),
-                    (int)c512_load_le32(data + off + 160u + bo),
-                    (int)c512_load_le32(data + off + 128u + bo),
-                    (int)c512_load_le32(data + off +  96u + bo),
-                    (int)c512_load_le32(data + off +  64u + bo),
-                    (int)c512_load_le32(data + off +  32u + bo),
-                    (int)c512_load_le32(data + off +   0u + bo));
-                s[i] = _mm256_xor_si256(s[i], d);
-            }
+            __m256i d[8];
+            for (int l = 0; l < 8; l++)
+                d[l] = _mm256_loadu_si256((const __m256i *)(data + off + (size_t)l * 32u));
+            c512_transpose8x8_avx2(d);
+            for (int i = 0; i < 8; i++) s[i] = _mm256_xor_si256(s[i], d[i]);
             caissa512_permute8x_avx2(s, rounds);
             off += 256u;
         }
@@ -339,19 +371,118 @@ static inline void caissa512_hash(const uint8_t *data, size_t len, uint8_t out32
     caissa512_tree_core(NULL, NULL, NULL, 0, data, len, out32, CAISSA512_ROUNDS, 0);
 }
 
+#if defined(__AVX512F__)
+static inline __m512i c512_rotl32_avx512(__m512i x, int k) {
+    return _mm512_rol_epi32(x, k);
+}
+
+#define C512_QR_AVX512(a, b, c, d) do { \
+    (a) = _mm512_add_epi32((a), (b)); (d) = _mm512_xor_si512((d), (a)); (d) = c512_rotl32_avx512((d), 17); \
+    (c) = _mm512_add_epi32((c), (d)); (b) = _mm512_xor_si512((b), (c)); (b) = c512_rotl32_avx512((b), 13); \
+    (a) = _mm512_add_epi32((a), (b)); (d) = _mm512_xor_si512((d), (a)); (d) = c512_rotl32_avx512((d),  9); \
+    (c) = _mm512_add_epi32((c), (d)); (b) = _mm512_xor_si512((b), (c)); (b) = c512_rotl32_avx512((b),  5); \
+} while (0)
+
+static inline void c512_chi5_avx512(__m512i *s, int i0, int i1, int i2, int i3, int i4) {
+    __m512i a0 = s[i0], a1 = s[i1], a2 = s[i2], a3 = s[i3], a4 = s[i4];
+    s[i0] = _mm512_ternarylogic_epi32(a0, a1, a2, 0xD2);
+    s[i1] = _mm512_ternarylogic_epi32(a1, a2, a3, 0xD2);
+    s[i2] = _mm512_ternarylogic_epi32(a2, a3, a4, 0xD2);
+    s[i3] = _mm512_ternarylogic_epi32(a3, a4, a0, 0xD2);
+    s[i4] = _mm512_ternarylogic_epi32(a4, a0, a1, 0xD2);
+}
+
+/* 16-lane AVX-512 permutation core (16 x 512-bit lanes in 16 ZMM regs, zero spilling!) */
+static inline void caissa512_permute16x_avx512(__m512i s[16], int rounds) {
+    for (int r = 0; r < rounds; r++) {
+        C512_QR_AVX512(s[0], s[4], s[ 8], s[12]);
+        C512_QR_AVX512(s[1], s[5], s[ 9], s[13]);
+        C512_QR_AVX512(s[2], s[6], s[10], s[14]);
+        C512_QR_AVX512(s[3], s[7], s[11], s[15]);
+        C512_QR_AVX512(s[0], s[5], s[10], s[15]);
+        C512_QR_AVX512(s[1], s[6], s[11], s[12]);
+        C512_QR_AVX512(s[2], s[7], s[ 8], s[13]);
+        C512_QR_AVX512(s[3], s[4], s[ 9], s[14]);
+        int sh = (r * 5) & 15;
+        c512_chi5_avx512(s, (sh+0)&15,  (sh+1)&15,  (sh+2)&15,  (sh+3)&15,  (sh+4)&15);
+        c512_chi5_avx512(s, (sh+5)&15,  (sh+6)&15,  (sh+7)&15,  (sh+8)&15,  (sh+9)&15);
+        c512_chi5_avx512(s, (sh+10)&15, (sh+11)&15, (sh+12)&15, (sh+13)&15, (sh+14)&15);
+        int i1 = (r * 3) & 15, i2 = (r * 3 + 7) & 15;
+        s[i1] = _mm512_xor_si512(s[i1], _mm512_set1_epi32((int)CAISSA512_RC[(r * 2) & 31]));
+        s[i2] = _mm512_xor_si512(s[i2], _mm512_set1_epi32((int)CAISSA512_RC[(r * 2 + 1) & 31]));
+    }
+}
+
+/* 16-lane AVX-512 CTR XOR (1,024 B/call, 100% in-register transpose, bit-for-bit == Scalar) */
+static void caissa512_xor16x_avx512(uint8_t *buf, const uint32_t key8[8],
+                                    const uint32_t nonce4[4], uint64_t start_ctr, int rounds) {
+    __m512i init[16], s[16];
+    init[0] = _mm512_set1_epi32((int)(CAISSA512_RC[0] ^ 0xCA155A51U));
+    init[1] = _mm512_set1_epi32((int)(CAISSA512_RC[1] ^ 0x35313221U));
+    uint32_t lo[16], hi[16];
+    for (int l = 0; l < 16; l++) {
+        uint64_t c = start_ctr + (uint64_t)l;
+        lo[l] = (uint32_t)(c & 0xFFFFFFFFULL);
+        hi[l] = (uint32_t)(c >> 32);
+    }
+    init[2] = _mm512_loadu_si512((const void *)lo);
+    init[3] = _mm512_loadu_si512((const void *)hi);
+    for (int i = 0; i < 8; i++) init[4 + i] = _mm512_set1_epi32((int)key8[i]);
+    for (int i = 0; i < 4; i++) init[12 + i] = _mm512_set1_epi32((int)nonce4[i]);
+    for (int i = 0; i < 16; i++) s[i] = init[i];
+
+    caissa512_permute16x_avx512(s, rounds);
+    for (int i = 0; i < 16; i++) s[i] = _mm512_add_epi32(s[i], init[i]);
+
+    /* Transpose lower 8 lanes (blocks 0..7) and upper 8 lanes (blocks 8..15) in-register */
+    __m256i lo_a[8], lo_b[8], hi_a[8], hi_b[8];
+    for (int i = 0; i < 8; i++) {
+        lo_a[i] = _mm512_castsi512_si256(s[i]);
+        lo_b[i] = _mm512_castsi512_si256(s[8 + i]);
+        hi_a[i] = _mm512_extracti64x4_epi64(s[i], 1);
+        hi_b[i] = _mm512_extracti64x4_epi64(s[8 + i], 1);
+    }
+    c512_transpose8x8_avx2(lo_a);
+    c512_transpose8x8_avx2(lo_b);
+    c512_transpose8x8_avx2(hi_a);
+    c512_transpose8x8_avx2(hi_b);
+    for (int l = 0; l < 8; l++) {
+        uint8_t *p0 = buf + (size_t)l * 64u;
+        _mm256_storeu_si256((__m256i *)(p0 +  0u), _mm256_xor_si256(_mm256_loadu_si256((const __m256i *)(p0 +  0u)), lo_a[l]));
+        _mm256_storeu_si256((__m256i *)(p0 + 32u), _mm256_xor_si256(_mm256_loadu_si256((const __m256i *)(p0 + 32u)), lo_b[l]));
+        uint8_t *p1 = buf + (size_t)(8 + l) * 64u;
+        _mm256_storeu_si256((__m256i *)(p1 +  0u), _mm256_xor_si256(_mm256_loadu_si256((const __m256i *)(p1 +  0u)), hi_a[l]));
+        _mm256_storeu_si256((__m256i *)(p1 + 32u), _mm256_xor_si256(_mm256_loadu_si256((const __m256i *)(p1 + 32u)), hi_b[l]));
+    }
+    c512_zeroize(s, sizeof(s));
+    c512_zeroize(init, sizeof(init));
+}
+#endif /* __AVX512F__ */
+
 static inline void caissa512_xor_ctr_r(uint8_t *buf, size_t len, const uint32_t key8[8],
                                        const uint32_t nonce4[4], int rounds) {
     size_t off = 0;
     uint64_t ctr = 0;
+#if defined(__AVX512F__)
+    while (len - off >= 1024u) {
+        caissa512_xor16x_avx512(buf + off, key8, nonce4, ctr, rounds);
+        off += 1024u;
+        ctr += 16u;
+    }
+#endif
 #if defined(__AVX2__)
-    uint8_t ks512[512];
     while (len - off >= 512u) {
+        uint8_t ks512[512];
         caissa512_block8x_avx2(key8, nonce4, ctr, ks512, rounds);
-        for (size_t i = 0; i < 512u; i++) buf[off + i] ^= ks512[i];
+        for (size_t i = 0; i < 512u; i += 32u) {
+            __m256i b = _mm256_loadu_si256((const __m256i *)(buf + off + i));
+            __m256i k = _mm256_loadu_si256((const __m256i *)(ks512 + i));
+            _mm256_storeu_si256((__m256i *)(buf + off + i), _mm256_xor_si256(b, k));
+        }
+        c512_zeroize(ks512, sizeof(ks512));
         off += 512u;
         ctr += 8u;
     }
-    c512_zeroize(ks512, sizeof(ks512));
 #endif
     uint8_t ks64[64];
     while (off < len) {
@@ -417,49 +548,6 @@ static inline int caissa512_aead_decrypt_r(const uint8_t key32[32], const uint8_
     c512_zeroize(k8, sizeof(k8)); c512_zeroize(n4, sizeof(n4));
     return 1;
 }
-
-#if defined(__AVX512F__)
-static inline __m512i c512_rotl32_avx512(__m512i x, int k) {
-    return _mm512_rol_epi32(x, k);
-}
-
-#define C512_QR_AVX512(a, b, c, d) do { \
-    (a) = _mm512_add_epi32((a), (b)); (d) = _mm512_xor_si512((d), (a)); (d) = c512_rotl32_avx512((d), 17); \
-    (c) = _mm512_add_epi32((c), (d)); (b) = _mm512_xor_si512((b), (c)); (b) = c512_rotl32_avx512((b), 13); \
-    (a) = _mm512_add_epi32((a), (b)); (d) = _mm512_xor_si512((d), (a)); (d) = c512_rotl32_avx512((d),  9); \
-    (c) = _mm512_add_epi32((c), (d)); (b) = _mm512_xor_si512((b), (c)); (b) = c512_rotl32_avx512((b),  5); \
-} while (0)
-
-static inline void c512_chi5_avx512(__m512i *s, int i0, int i1, int i2, int i3, int i4) {
-    __m512i a0 = s[i0], a1 = s[i1], a2 = s[i2], a3 = s[i3], a4 = s[i4];
-    s[i0] = _mm512_ternarylogic_epi32(a0, a1, a2, 0xD2);
-    s[i1] = _mm512_ternarylogic_epi32(a1, a2, a3, 0xD2);
-    s[i2] = _mm512_ternarylogic_epi32(a2, a3, a4, 0xD2);
-    s[i3] = _mm512_ternarylogic_epi32(a3, a4, a0, 0xD2);
-    s[i4] = _mm512_ternarylogic_epi32(a4, a0, a1, 0xD2);
-}
-
-/* 16-lane AVX-512 permutation core (16 x 512-bit lanes in 16 ZMM regs, zero spilling!) */
-static inline void caissa512_permute16x_avx512(__m512i s[16], int rounds) {
-    for (int r = 0; r < rounds; r++) {
-        C512_QR_AVX512(s[0], s[4], s[ 8], s[12]);
-        C512_QR_AVX512(s[1], s[5], s[ 9], s[13]);
-        C512_QR_AVX512(s[2], s[6], s[10], s[14]);
-        C512_QR_AVX512(s[3], s[7], s[11], s[15]);
-        C512_QR_AVX512(s[0], s[5], s[10], s[15]);
-        C512_QR_AVX512(s[1], s[6], s[11], s[12]);
-        C512_QR_AVX512(s[2], s[7], s[ 8], s[13]);
-        C512_QR_AVX512(s[3], s[4], s[ 9], s[14]);
-        int sh = (r * 5) & 15;
-        c512_chi5_avx512(s, (sh+0)&15,  (sh+1)&15,  (sh+2)&15,  (sh+3)&15,  (sh+4)&15);
-        c512_chi5_avx512(s, (sh+5)&15,  (sh+6)&15,  (sh+7)&15,  (sh+8)&15,  (sh+9)&15);
-        c512_chi5_avx512(s, (sh+10)&15, (sh+11)&15, (sh+12)&15, (sh+13)&15, (sh+14)&15);
-        int i1 = (r * 3) & 15, i2 = (r * 3 + 7) & 15;
-        s[i1] = _mm512_xor_si512(s[i1], _mm512_set1_epi32((int)CAISSA512_RC[(r * 2) & 31]));
-        s[i2] = _mm512_xor_si512(s[i2], _mm512_set1_epi32((int)CAISSA512_RC[(r * 2 + 1) & 31]));
-    }
-}
-#endif /* __AVX512F__ */
 
 /* ============================================================================
  * 1-Pass 8-Lane AVX2 Parallel Duplex AEAD (Ascon-style Single Pass!)
@@ -530,22 +618,17 @@ static void caissa512_duplex8x_core(const uint8_t key32[32], const uint8_t nonce
             s[i] = _mm256_set_epi32((int)lane[7][i], (int)lane[6][i], (int)lane[5][i], (int)lane[4][i],
                                     (int)lane[3][i], (int)lane[2][i], (int)lane[1][i], (int)lane[0][i]);
         while (len - off >= 256u) {
+            __m256i d[8], out[8];
+            for (int l = 0; l < 8; l++)
+                d[l] = _mm256_loadu_si256((const __m256i *)(buf + off + (size_t)l * 32u));
+            c512_transpose8x8_avx2(d);
             for (int i = 0; i < 8; i++) {
-                size_t bo = (size_t)i * 4u;
-                __m256i d = _mm256_set_epi32(
-                    (int)c512_load_le32(buf + off + 224u + bo),
-                    (int)c512_load_le32(buf + off + 192u + bo),
-                    (int)c512_load_le32(buf + off + 160u + bo),
-                    (int)c512_load_le32(buf + off + 128u + bo),
-                    (int)c512_load_le32(buf + off +  96u + bo),
-                    (int)c512_load_le32(buf + off +  64u + bo),
-                    (int)c512_load_le32(buf + off +  32u + bo),
-                    (int)c512_load_le32(buf + off +   0u + bo));
-                __m256i out = _mm256_xor_si256(s[i], d);
-                s[i] = is_decrypt ? d : out;
-                _mm256_storeu_si256((__m256i *)tmp, out);
-                for (int l = 0; l < 8; l++) c512_store_le32(buf + off + (size_t)l * 32u + bo, tmp[l]);
+                out[i] = _mm256_xor_si256(s[i], d[i]);
+                s[i] = is_decrypt ? d[i] : out[i];
             }
+            c512_transpose8x8_avx2(out);
+            for (int l = 0; l < 8; l++)
+                _mm256_storeu_si256((__m256i *)(buf + off + (size_t)l * 32u), out[l]);
             caissa512_permute8x_avx2(s, rounds);
             off += 256u;
         }
