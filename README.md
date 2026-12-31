@@ -1,7 +1,7 @@
-# CAISSA-2048 & CAISSA-4096 Pure SDK
+# CAISSA-2048, CAISSA-4096 & CAISSA-512 SDK (`v4.0.0`)
 
-**100% Original 2048/4096-Bit Toroidal ARX–$\chi_{5+3}$ Permutation & Self-Contained Cryptographic Suite**  
-Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zero Borrowed Constants
+**100% Original Toroidal ARX–$\chi$ Permutations (`CAISSA-4096` / `CAISSA-2048` / `CAISSA-512`) + Freestanding RFC 9106 Argon2id + Signed 3-OS `caissa-cli`**  
+Pure Core: Zero AES • Zero SHA-256 • Zero S-Box Lookup Tables • Zero External Dependencies • Built-in Freestanding RFC 9106 Argon2id KDF
 
 [![CI](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/verify.yml/badge.svg)](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/verify.yml)
 [![Public Audit](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/public-audit.yml/badge.svg)](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/public-audit.yml)
@@ -23,7 +23,8 @@ Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zer
 > **⚠️ EXPERIMENTAL RESEARCH CIPHER — DO NOT USE FOR REAL PRODUCTION DATA**
 > This suite has **not** undergone independent third-party cryptanalysis. Statistical suites (TestU01/PractRand), fuzzing, Valgrind CT, and component Z3 proofs verify code quality and diffusion—**not** cryptographic security against attacks. For real production data today, use battle-tested standards (**AES-GCM / AES-GCM-SIV**, **ChaCha20-Poly1305**, **SHA-3**, **BLAKE3**). See [DESIGN_RATIONALE.md](DESIGN_RATIONALE.md) and [CRYPTANALYSIS_CHALLENGE.md](CRYPTANALYSIS_CHALLENGE.md).
 
-- **CAISSA Vault (Free 100% Offline PWA Encryptor — Hybrid + Self-Decrypting `.html` Capsules):** https://ahmed69boukhrouf-crypto.github.io/caissa-2048/vault.html
+- **CAISSA Vault (Free 100% Offline PWA Encryptor — `CHYB4` Argon2id RFC 9106 + `CAISSA-4096 SIV` + `AES-256-GCM` & `CPUB3` NIST FIPS 203 `ML-KEM-768` + `ECDH P-256`):** https://ahmed69boukhrouf-crypto.github.io/caissa-2048/vault.html
+- **Signed Native `caissa-cli` Releases (Linux x86_64, macOS arm64, Windows x86_64 + GitHub Build Provenance Attestations):** https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/releases/tag/v4.0.0
 - **Live Interactive Locked Capsule Demo (Passphrase `CAISSA2026`):** https://ahmed69boukhrouf-crypto.github.io/caissa-2048/try-capsule.html
 - **Instant Commercial License Checkout (`$99` Indie / `$499` Startup / Team White-Label / `$2,500` Enterprise NDA Eval):** https://ko-fi.com/caissacrypto/shop ([PRICING.md](PRICING.md))
 - **Official Whitepaper (Zenodo v2 DOI):** https://doi.org/10.5281/zenodo.25724626 (revised academic v2.2 submitted to IACR ePrint (ID pending) & SUPERCOP)
@@ -45,11 +46,14 @@ Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zer
 | **TestU01 1.2.3 `Crush`** | `CAISSA-4096` (8r, direct C AVX2) | **144 / 144 statistics — All tests were passed** (`19m 56s`) | **PASS** |
 | **PractRand v0.95** | `CAISSA-4096` (8r) & `CAISSA-2048` | **1 TB ($2^{40}$ B), 397 tests, 0 anomalies** (`4051s`, [public run 52639153155](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/52639153155)) | **PASS** |
 | **Microsoft Z3 SMT Proofs** | `QF_BV` formal bit-vector solver | **5 / 5 theorems UNSAT** (bijectivity on $2^{256}$ & zero-fixed-point) | **PROVEN** |
-| **C99 AEAD + SIV (`caissa4096_aead.h`)** | Valgrind Secret-Taint CT + ASan + UBSan | **0 errors from 0 contexts** • stack-zeroized • endian-safe | **0 ERRORS** |
+| **C99 AEAD + Strict SIV (`caissa4096_aead.h`)** | Valgrind Secret-Taint CT + ASan + UBSan | **0 errors from 0 contexts** • RFC 5297-style `"SIV1"` + $S'$ re-verify • stack-zeroized | **0 ERRORS** |
+| **`CAISSA-512` (`caissa512.h`, 1T AVX2)** | Register-resident `16×uint32_t`, 8-lane AVX2 | **`1,043.4 MB/s` (8r) • `682.6 MB/s` (12r)** 1T AVX2 • 16/16 R1 diffusion • `== Scalar` | **VERIFIED** |
+| **Freestanding Argon2id (`caissa_argon2id.h`)** | RFC 9106 Section 5.3 KAT (C99 & WASM) | **100% RFC 9106 KAT match** (`0 imports`, `0 malloc`; 16 MiB `t=3` in `189 ms` WASM) | **PASS** |
+| **Native `caissa-cli` (`caissa_cli.c`)** | Linux x86_64, macOS arm64, Windows x86_64 | **3/3 OS built + `selftest` + SHA-256 + GitHub Build Provenance Attestation** | **PASS** |
 | **C99 AVX2 Single-Thread & OpenMP** | Same-CPU 1T (`i5-8365U`) & 4 vCPU (`Xeon`) | **1T:** `520.3 MB/s` CTR (8r), `392.6 MB/s` CTR (12r), `165.7 MB/s` AEAD (12r); **4 vCPU OpenMP:** `1,631.3 MB/s` (8r). *(Note: HW AES-256-GCM & pure-SW ChaCha20-Poly1305 remain faster single-threaded.)* | **VERIFIED** |
 | **Nonce-Misuse-Resistant SIV (No AES-NI)** | `AMD EPYC 9V45` (64 MB, 1-core, [run 52349042006](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/52349042006)) | **`358.5 MB/s` (8r) • `268.8 MB/s` (12r)** vs `145.3 MB/s` OpenSSL AES-256-GCM-SIV (**`2.47×` / `1.85×` faster**) | **PASS** |
 | **SIMD Equivalence & Wycheproof SIV** | `AVX-512`, `AVX2`, `ARM64 NEON` ([run 52364641217](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/52364641217)) | **Bit-for-bit `== Scalar` (66 edge cases incl. `UINT64_MAX`) • `256/256` tag bit-flips rejected** | **PASS** |
-| **WebAssembly (`wasm32 -nostdlib`)** | Browser & Node.js (Hash + AEAD + SIV) | **`19,047 bytes` (18.6 KB, includes 4-lane Merkle-Sponge), zero imports**, SIV round-trip + tamper check | **PASS** |
+| **WebAssembly (`wasm32 -nostdlib`)** | Browser & Node.js (Hash + AEAD + SIV + Argon2id) | **`36,860 bytes` (36 KB, zero imports)**, RFC 9106 Argon2id + SIV round-trip + tamper check | **PASS** |
 | **All-in-One Footprint (`gcc -Os`)** | `caissa4096_aead.h` (AEAD+SIV+Hash) | **`3,548 bytes` (3.5 KB)** `.text` (`0` `.data`, `0` `.bss`) | **PASS** |
 | **Valgrind Secret-Taint CT** | `VALGRIND_MAKE_MEM_UNDEFINED` on keys | **0 errors from 0 contexts** (0 secret-dependent branches/indices) | **PASS** |
 | **Google OSS-Fuzz (`libFuzzer`)** | `ASan + UBSan` (`max_len=4 KB`) | **500,000 executions (`max_len=4 KB`, ASan + UBSan, 0 crashes, 0 UB)** | **PASS** |
