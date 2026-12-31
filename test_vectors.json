@@ -1,0 +1,99 @@
+{
+  "description": "CAISSA public known-answer test vectors (generated from current reference code).",
+  "generated_by": "gen_test_vectors.mjs",
+  "ciphers": {
+    "caissa2048": {
+      "hash_32": {
+        "empty": "bf7509bcbce314691c6c896b7c32abd68e39deaa92ca93e341f44990d9abf8a7",
+        "abc": "95648501157bda4cbfd4aeb7781d59c3f353b484d3a971aabe9fe7c628c769aa",
+        "hex_00_3f": "5d336b22e52ad642e4296620eaeb65d6df1fa0e7a8d115212b1031982fd97221"
+      }
+    },
+    "caissa4096": {
+      "hash": [
+        {
+          "name": "empty_32",
+          "input_hex": "",
+          "out_len": 32,
+          "digest_hex": "5e3ea94e11424843bd651b305f1a532a4f6aa3aeea7a18377b10f43b9603ac76"
+        },
+        {
+          "name": "abc_32",
+          "input_hex": "616263",
+          "out_len": 32,
+          "digest_hex": "3995ccd07d36f2370680b25c5c74fd0f5cdc40102fd5200672230c58b54cfd46"
+        },
+        {
+          "name": "seq64_32",
+          "input_hex": "00070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9",
+          "out_len": 32,
+          "digest_hex": "37914f7f71092d59e5f842c1168090c90a8c143058c799968f4b8f2ab42c9736"
+        },
+        {
+          "name": "seq256_64",
+          "input_hex": "030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc",
+          "out_len": 64,
+          "digest_hex": "61818d88937f10dd5781aad260cb876b9e7437d571f0f50c6c7feda6f54632b93a4e01cfc40caeca84b3f828d7ee8326ef07293e758186a252e701e77cffd1eb"
+        }
+      ],
+      "siv": [
+        {
+          "name": "empty_empty",
+          "key_hex": "00070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9",
+          "nonce_hex": "01080f161d242b323940474e555c636a",
+          "aad_hex": "",
+          "plaintext_hex": "",
+          "synthetic_nonce_hex": "fe8dc4e0eb325fe5497059b363f41787",
+          "ciphertext_hex": "",
+          "tag_hex": "1a5c256592f5eda63d19b3d400b476fa71691884a5fcc58dcc25ec313132ef51"
+        },
+        {
+          "name": "abc_aad_hello",
+          "key_hex": "050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7de",
+          "nonce_hex": "0910171e252c333a41484f565d646b72",
+          "aad_hex": "6173736f6369617465642064617461",
+          "plaintext_hex": "68656c6c6f20636169737361",
+          "synthetic_nonce_hex": "86baa7ce2d76a37f79fe1f113b6c6f3f",
+          "ciphertext_hex": "ec03fffee9b28203e1ef6cf2",
+          "tag_hex": "a4e05f45bfcc99f637961566a919d2581701176599a4e248cfd22b802a1cb12e"
+        },
+        {
+          "name": "all_ff_64B",
+          "key_hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "nonce_hex": "ffffffffffffffffffffffffffffffff",
+          "aad_hex": "aab1b8bfc6cdd4dbe2e9f0f7fe050c13",
+          "plaintext_hex": "ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e85",
+          "synthetic_nonce_hex": "2caa37a3f3331187aa6c1b6c3a8328ac",
+          "ciphertext_hex": "39551fc83c5de0eee925aa81457a299cee28b33988f5de1e29348824a694ee601b1a7e272e06909c05b89037067af3d1a305b363d4e0ba033a425a3f35f4d57a",
+          "tag_hex": "e99eeb09e37c8bb3d63e3952cb1c3c01b8f5c68e8bfc23057de95630d9e67b6a"
+        }
+      ],
+      "argon2id": [
+        {
+          "name": "basic_m1024_t1_p1",
+          "pass": "password",
+          "salt": "somesalt12345678",
+          "t_cost": 1,
+          "m_kib": 1024,
+          "lanes": 1,
+          "out_len": 32,
+          "secret_hex": "",
+          "ad_hex": "",
+          "out_hex": "02df31f790b9780acf26e7d34cbea0165ec54f838afe855abc27fe14502e53c0"
+        },
+        {
+          "name": "secret_ad_m1024_t2_p1",
+          "pass": "correct horse battery staple",
+          "salt": "saltsaltsaltsalt",
+          "t_cost": 2,
+          "m_kib": 1024,
+          "lanes": 1,
+          "out_len": 64,
+          "secret_hex": "706570706572",
+          "ad_hex": "636f6e74657874",
+          "out_hex": "e4c37687701b640f6f139348609ed2566ada22511b12579703a73fff2682d17edef4cbbe65b1cb9b2a375c993f92f007b350335c0fe0e71203e2f80e87d6874b"
+        }
+      ]
+    }
+  }
+}

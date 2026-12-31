@@ -1,8 +1,8 @@
 [package]
 name = "caissa-2048"
-version = "2.1.2"
+version = "4.0.0"
 edition = "2021"
-description = "CAISSA-2048 Pure v2.1 — experimental zero-dependency toroidal ARX-Chi library & CLI (DOI: 10.5281/zenodo.25724626)"
+description = "CAISSA-2048 Pure — experimental zero-dependency toroidal ARX-Chi library & CLI (DOI: 10.5281/zenodo.25724626)"
 license = "AGPL-3.0-only"
 repository = "https://github.com/ahmed69boukhrouf-crypto/caissa-sdk"
 homepage = "https://ahmed69boukhrouf-crypto.github.io/caissa-2048/"

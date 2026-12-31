@@ -68,7 +68,7 @@ Pure Core: Zero AES • Zero SHA-256 • Zero S-Box Lookup Tables • Zero Exter
 
 ### Install via Official Registries (Live)
 ```bash
-npm install caissa-2048    # Zero-dep JS + 19 KB CAISSA-4096 SIV WASM
+npm install caissa-2048    # Zero-dep JS + 36 KB CAISSA-4096 SIV/Argon2id WASM
 cargo install caissa-2048  # Rust no_std reference CLI & KAT verifier
 ```
 

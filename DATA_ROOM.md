@@ -1,4 +1,4 @@
-# CAISSA-2048 & CAISSA-4096 Pure v2.1.2 — Enterprise Data Room & Due Diligence Pack
+# CAISSA-2048, CAISSA-4096 & CAISSA-512 SDK v4.0.0 — Enterprise Data Room & Due Diligence Pack
 
 **Prepared By:** Ahmed Boukhrouf (`ahmed69boukhrouf@gmail.com`)  
 **Date:** December 31, 2026  
@@ -27,7 +27,7 @@
 
 ## 2. Threat Model & Honest Security Boundaries
 
-### What CAISSA Pure v2.1.2 Protects Against
+### What CAISSA Pure v4.0.0 Protects Against
 - **Cache-timing & S-box side channels:** Zero lookup tables, zero secret-dependent branches (verified via Valgrind secret-taint CT `0 errors` and `dudect` $t < 4.5$).
 - **Nonce-misuse in AEAD (Two-Stage `SIV-then-EtM` & Key Separation):** `CAISSA-SIV` is a two-stage Synthetic-Nonce Encrypt-then-MAC construction (`48`-byte overhead: `syn_nonce16 || tag32`). Stage 1 derives `syn_nonce16 = MAC(key, user_nonce, aad, plaintext)`; Stage 2 encrypts under `(key, syn_nonce16)` and computes a 256-bit EtM `tag32` over `(syn_nonce16, aad, ciphertext)`. Decryption verifies `tag32` in constant time before decrypting (and does not re-derive or re-verify `syn_nonce16` against the recovered plaintext). **Key separation:** do not reuse the same 32-byte master key between `caissa4096_aead_encrypt` and `caissa4096_siv_encrypt`.
 - **Subspace & slide attacks (component level):** `(+1,+1)` toroidal diagonals and `(+2,+1)` strides ensure `64/64` active words in Round 1; prime-root constants break all-zero fixed points (`Z3 UNSAT`).
@@ -36,20 +36,20 @@
 
 ### Explicit Limitations (No Hype)
 1. **No paid third-party cryptanalytic audit yet.** Do **not** deploy `CAISSA` to protect life-safety or regulated production data without an independent external cryptographic review (e.g., Trail of Bits, Quarkslab, NCC Group, Kudelski).
-2. **ARM64 NEON 2-lane intrinsics (`caissa4096_block2x_neon`, `caissa4096_permute2x_neon`) are implemented and verified bit-for-bit identical to scalar in CI.** Freestanding WASM builds currently use scalar C99 (`19,047 B`, zero imports). On x86-64 without AES-NI, the 4-lane AVX2 Merkle-Sponge MAC already beats `OpenSSL AES-256-GCM-SIV` by **`1.85×` (12r)** and **`2.47×` (8r)** (`268.8` / `358.5` vs `145.3 MB/s`).
+2. **ARM64 NEON 2-lane intrinsics (`caissa4096_block2x_neon`, `caissa4096_permute2x_neon`) are implemented and verified bit-for-bit identical to scalar in CI.** Freestanding WASM builds currently use scalar C99 (`36,860 B`, zero imports, incl. RFC 9106 Argon2id). On x86-64 without AES-NI, the 4-lane AVX2 Merkle-Sponge MAC already beats `OpenSSL AES-256-GCM-SIV` by **`1.85×` (12r)** and **`2.47×` (8r)** (`268.8` / `358.5` vs `145.3 MB/s`).
 3. **Not FIPS 140-3 / Common Criteria certified.**
 
 ---
 
 ## 3. Competitive Positioning Matrix
 
-| Feature | `CAISSA-4096 Pure v2.1.2` | `Ascon` (NIST LWC) | `ChaCha20-Poly1305` | `AES-256-GCM-SIV` |
+| Feature | `CAISSA-4096 Pure v4.0.0` | `Ascon` (NIST LWC) | `ChaCha20-Poly1305` | `AES-256-GCM-SIV` |
 |---|---|---|---|---|
 | **State Width** | **4096-bit** (8×8×64b) | 320-bit | 512-bit (cipher) | 128-bit |
 | **All-in-One Construction** | Hash + AEAD + SIV + KDF + XOF | Hash + AEAD + XOF | Cipher + MAC | SIV AEAD only |
 | **Zero Lookup Tables / CT** | Yes | Yes | Yes | Needs HW AES-NI |
 | **Speed Drop w/o AES-NI** | **0%** (`268.8 MB/s` 12r · `358.5 MB/s` 8r) | Low | 0% (ARX/AVX2, no AES-NI) | **3.5× drop** (`502 → 145 MB/s`) |
-| **Zero-Dep WASM Size** | **19,047 B** raw (zero-dep, incl. 4-lane MAC) | ~5–12 KB | ~10–25 KB | Rare / large |
+| **Zero-Dep WASM Size** | **36,860 B** raw (zero-dep, incl. Argon2id + SIV) | ~5–12 KB | ~10–25 KB | Rare / large |
 | **External Academic Audits** | **Pending ([Open Challenge: 2–6 rounds of CAISSA-4096](CRYPTANALYSIS_CHALLENGE.md))** | Extensive (NIST) | Extensive (IETF) | Extensive (RFC 8452) |
 
 ---
@@ -79,7 +79,7 @@
 
 ### 5.2 Honest Multi-Size Node.js WASM Benchmark (`i5-6200U`, Node `v22.23.3`, 1T)
 Measured as the median of 5 runs on a single thread (`Intel Core i5-6200U`, `Node.js v22.23.3`, freestanding `wasm32 -nostdlib`):
-- **Artifact & Startup:** `19,047 B` raw WASM • `6,360 B` gzip • `0.395 ms` module init.
+- **Artifact & Startup:** `36,860 B` raw WASM • `12,197 B` gzip • `0.409 ms` module init (includes Argon2id + SIV).
 
 | Payload Size | `CAISSA-4096` Hash (WASM 1T) | `CAISSA-4096` SIV (WASM 1T) |
 |---|---:|---:|
@@ -89,7 +89,7 @@ Measured as the median of 5 runs on a single thread (`Intel Core i5-6200U`, `Nod
 | `1 MB` | `38.35 MB/s` | `13.68 MB/s` |
 | `8 MB` | `26.39 MB/s` | `13.10 MB/s` |
 
-> **Honest Context:** Native OpenSSL C/assembly implementations (especially with hardware AES-NI / SHA-NI / AVX2) are substantially faster for bulk throughput. The freestanding WASM module targets zero-dependency portability, minimal bundle size (`6.36 KB` gzip), and sub-millisecond cold start (`0.395 ms`) inside browser and Node.js runtimes.
+> **Honest Context:** Native OpenSSL C/assembly implementations (especially with hardware AES-NI / SHA-NI / AVX2) are substantially faster for bulk throughput. The freestanding WASM module targets zero-dependency portability, minimal bundle size (`12.2 KB` gzip), and sub-millisecond cold start (`0.409 ms`) inside browser and Node.js runtimes.
 
 ---
 

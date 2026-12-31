@@ -149,7 +149,7 @@ jobs:
           echo "### Formal Z3 SMT + SAT + Avalanche: PASS" >> "$GITHUB_STEP_SUMMARY"
 
   wasm-zero-import:
-    name: "6. Freestanding 19 KB Zero-Import WASM Verification"
+    name: "6. Freestanding 36 KB Zero-Import WASM Verification"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

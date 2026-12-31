@@ -75,7 +75,7 @@ Structured internal cryptanalysis (Phase 2) identified the following exact sub-r
 ## 3. Fair Multi-Size Node.js WASM Benchmarks (`i5-6200U`, 1T)
 
 Measured on `Intel Core i5-6200U`, `Node.js v22.23.3`, single-threaded (`1T`), median of 5 runs (freestanding `wasm32 -nostdlib`):
-- **Footprint & Startup:** `19,047 B` raw WASM • `6,360 B` gzip • `0.395 ms` init.
+- **Footprint & Startup:** `36,860 B` raw WASM • `12,197 B` gzip • `0.409 ms` init (includes RFC 9106 Argon2id + SIV).
 
 | Payload Size | `CAISSA-4096` Hash (WASM 1T) | `CAISSA-4096` SIV (WASM 1T) |
 |---|---:|---:|
@@ -85,7 +85,7 @@ Measured on `Intel Core i5-6200U`, `Node.js v22.23.3`, single-threaded (`1T`), m
 | `1 MB` | `38.35 MB/s` | `13.68 MB/s` |
 | `8 MB` | `26.39 MB/s` | `13.10 MB/s` |
 
-> **Honest Context:** Native OpenSSL C/assembly implementations (with hardware AES-NI / SHA-NI / AVX2) are much faster for bulk throughput. The scalar WASM build optimizes for zero external dependencies, a `6.36 KB` gzip footprint, and `0.395 ms` cold-start latency in browser and Node.js environments.
+> **Honest Context:** Native OpenSSL C/assembly implementations (with hardware AES-NI / SHA-NI / AVX2) are much faster for bulk throughput. The scalar WASM build optimizes for zero external dependencies, a `12.2 KB` gzip footprint, and `0.409 ms` cold-start latency in browser and Node.js environments.
 
 ---
 

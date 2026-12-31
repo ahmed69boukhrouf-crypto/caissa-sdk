@@ -4,7 +4,7 @@
 
 | Version | Primitives | Status |
 |---|---|---|
-| `v2.1.2` | `caissa2048.h` (12r default), `caissa4096.h` (12r default / 8r fast), `caissa4096_aead.h` | Active |
+| `v4.0.0` | `caissa2048.h`, `caissa4096.h` (12r default / 8r fast), `caissa4096_aead.h`, `caissa512.h`, `caissa_argon2id.h`, WASM + JS/TS + Rust + Python bindings | Active |
 
 ## Reporting a Vulnerability or Cryptanalytic Finding
 
@@ -14,7 +14,13 @@ We actively welcome independent security audits, side-channel findings, implemen
 - **Subject:** `CAISSA Security Report — <short summary>`
 - **Please include:** affected file/commit, exact reproduction steps or proof-of-concept, and expected vs. observed behavior.
 
-Please allow reasonable time for triage and verification before public disclosure. Valid findings receive permanent Hall-of-Fame attribution and co-author credit in the updated specification.
+**Response & disclosure timeline:**
+- Acknowledgement within **72 hours**.
+- Initial triage/severity assessment within **7 days**.
+- Coordinated disclosure within **90 days** of a confirmed finding (earlier if the issue is already public or actively exploited).
+- Valid findings receive permanent Hall-of-Fame attribution and co-author credit in the updated specification.
+
+**Public test vectors:** [`test_vectors.json`](test_vectors.json) (CAISSA-2048 hash, CAISSA-4096 hash/SIV, Argon2id) is published for independent implementations and regression testing; regenerate with `node gen_test_vectors.mjs <path/to/caissa4096_siv.wasm>`.
 
 ## Open Cryptanalysis Challenge
 
