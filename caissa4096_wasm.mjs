@@ -102,7 +102,41 @@ export async function loadCaissa4096Wasm(wasmBytesOrUrl) {
     }
   }
 
-  return { hash, sivEncrypt, sivDecrypt, raw: ex };
+  function argon2id(pass, salt, { tCost = 3, mKib = 16384, lanes = 1, outLen = 32, secret = new Uint8Array(0), ad = new Uint8Array(0) } = {}) {
+    if (typeof ex.caissa_wasm_argon2id !== "function") {
+      throw new Error("This WASM build does not export caissa_wasm_argon2id");
+    }
+    const passB = typeof pass === "string" ? new TextEncoder().encode(pass) : pass;
+    const saltB = typeof salt === "string" ? new TextEncoder().encode(salt) : salt;
+    const secB = typeof secret === "string" ? new TextEncoder().encode(secret) : secret;
+    const adB = typeof ad === "string" ? new TextEncoder().encode(ad) : ad;
+    if (!Number.isInteger(outLen) || outLen < 4 || outLen > 1024) {
+      throw new RangeError("Argon2id outLen must be an integer in [4, 1024]");
+    }
+    const blocks = ex.caissa_wasm_argon2id_blocks(mKib, lanes);
+    if (!blocks) throw new RangeError("Invalid Argon2id mKib/lanes parameters");
+    const wsBytes = blocks * 1024;
+    const { ptrs: [pPass, pSalt, pSec, pAd, pOut, pWs], end } = allocLayout([
+      passB.length, saltB.length, secB.length, adB.length, outLen, wsBytes,
+    ]);
+    try {
+      const mem = new Uint8Array(memory.buffer);
+      if (passB.length) mem.set(passB, pPass);
+      if (saltB.length) mem.set(saltB, pSalt);
+      if (secB.length) mem.set(secB, pSec);
+      if (adB.length) mem.set(adB, pAd);
+      const ok = ex.caissa_wasm_argon2id(
+        pPass, passB.length, pSalt, saltB.length, pSec, secB.length, pAd, adB.length,
+        tCost, mKib, lanes, pOut, outLen, pWs, wsBytes
+      );
+      if (!ok) throw new Error("Argon2id computation failed");
+      return new Uint8Array(memory.buffer).slice(pOut, pOut + outLen);
+    } finally {
+      wipe(heapBase, end - heapBase);
+    }
+  }
+
+  return { hash, sivEncrypt, sivDecrypt, argon2id, raw: ex };
 }
 
 // Run self-test & WASM throughput benchmark when executed directly under Node.js

@@ -6,6 +6,7 @@ on:
     paths:
       - "caissa4096.h"
       - "caissa4096_aead.h"
+      - "caissa_argon2id.h"
       - "caissa4096_wasm.c"
       - "caissa4096_wasm.mjs"
       - "bench_siv_and_portable.c"
@@ -42,6 +43,7 @@ jobs:
         run: |
           node -e "const fs = require('fs'); const mod = new WebAssembly.Module(fs.readFileSync('caissa4096_siv.wasm')); if (WebAssembly.Module.imports(mod).length !== 0) { console.error('Unexpected WASM imports'); process.exit(1); } console.log('[PASS] Zero WASM imports verified');"
           node caissa4096_wasm.mjs
+          node --input-type=module -e "import { readFileSync } from 'node:fs'; import { loadCaissa4096Wasm } from './caissa4096_wasm.mjs'; const c = await loadCaissa4096Wasm(readFileSync('caissa4096_siv.wasm')); const tag = c.argon2id(new Uint8Array(32).fill(1), new Uint8Array(16).fill(2), { tCost: 3, mKib: 32, lanes: 4, outLen: 32, secret: new Uint8Array(8).fill(3), ad: new Uint8Array(12).fill(4) }); const hex = Buffer.from(tag).toString('hex'); if (hex !== '0d640df58d78766c08c037a34a8b53c9d01ef0452d75b65eb52520e96b01e659') { console.error('WASM Argon2id RFC 9106 mismatch:', hex); process.exit(1); } console.log('[PASS] WASM Argon2id RFC 9106 Sec 5.3 KAT verified:', hex);"
 
       - name: Upload caissa4096_siv.wasm artifact
         uses: actions/upload-artifact@v7

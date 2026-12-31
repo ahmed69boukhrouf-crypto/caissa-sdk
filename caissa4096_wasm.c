@@ -31,6 +31,7 @@ void *memset(void *dst, int c, size_t n) {
 #endif
 
 #include "caissa4096_aead.h"
+#include "caissa_argon2id.h"
 
 /* Scratch bump region starts cleanly after static data (managed by JS wrapper) */
 extern unsigned char __heap_base;
@@ -117,4 +118,21 @@ CAISSA_EXPORT int caissa_wasm_pass_siv_decrypt(const uint8_t *pass, size_t pass_
     int ok = caissa4096_siv_decrypt(key32, syn_nonce16, aad, aad_len, buf, len, tag32);
     caissa_zeroize(key32, sizeof(key32));
     return ok;
+}
+
+/* Standard RFC 9106 Argon2id inside freestanding WASM linear memory (zero imports).
+ * Caller passes 8-byte-aligned `workspace` of size >= caissa_argon2id_blocks(m_kib, lanes) * 1024. */
+CAISSA_EXPORT uint32_t caissa_wasm_argon2id_blocks(uint32_t m_kib, uint32_t lanes) {
+    return caissa_argon2id_blocks(m_kib, lanes);
+}
+
+CAISSA_EXPORT int caissa_wasm_argon2id(const uint8_t *pass, uint32_t pass_len,
+                                       const uint8_t *salt, uint32_t salt_len,
+                                       const uint8_t *secret, uint32_t secret_len,
+                                       const uint8_t *ad, uint32_t ad_len,
+                                       uint32_t t_cost, uint32_t m_kib, uint32_t lanes,
+                                       uint8_t *out, uint32_t out_len,
+                                       uint64_t *workspace, size_t workspace_bytes) {
+    return caissa_argon2id_raw(pass, pass_len, salt, salt_len, secret, secret_len, ad, ad_len,
+                               t_cost, m_kib, lanes, out, out_len, workspace, workspace_bytes);
 }
