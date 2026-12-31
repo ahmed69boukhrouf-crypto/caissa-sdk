@@ -105,9 +105,36 @@ int main(void) {
         clock_gettime(CLOCK_MONOTONIC, &t1);
         g_sink ^= tag[0] ^ buf[sz - 1];
         sec = (double)(t1.tv_sec - t0.tv_sec) + (double)(t1.tv_nsec - t0.tv_nsec) * 1e-9;
-        printf("[BENCH] CAISSA-512 AEAD 1T AVX2 (%2dr): %.1f MB/s (sink=%llu)\n",
+        printf("[BENCH] CAISSA-512 EtM-AEAD 1T AVX2 (%2dr): %.1f MB/s (sink=%llu)\n",
+               r, (double)sz / (1024.0 * 1024.0 * sec), (unsigned long long)g_sink);
+
+        clock_gettime(CLOCK_MONOTONIC, &t0);
+        caissa512_duplex8x_encrypt_r(k32, n16, (const uint8_t *)"BENCH", 5, buf, sz, tag, r);
+        clock_gettime(CLOCK_MONOTONIC, &t1);
+        g_sink ^= tag[0] ^ buf[sz - 1];
+        sec = (double)(t1.tv_sec - t0.tv_sec) + (double)(t1.tv_nsec - t0.tv_nsec) * 1e-9;
+        printf("[BENCH] CAISSA-512 1-Pass Duplex AEAD 1T AVX2 (%2dr): %.1f MB/s (sink=%llu)\n",
                r, (double)sz / (1024.0 * 1024.0 * sec), (unsigned long long)g_sink);
     }
+
+    /* 7. 1-Pass 8-Lane Duplex AEAD round-trip + tamper rejection + zeroize */
+    uint8_t dmsg[1029], dorig[1029];
+    for (int i = 0; i < 1029; i++) dmsg[i] = dorig[i] = (uint8_t)((i * 43) ^ 0x3C);
+    caissa512_duplex8x_encrypt_r(k32, n16, (const uint8_t *)"DUP-AAD", 7, dmsg, 1029, tag, CAISSA512_ROUNDS);
+    uint8_t bad_copy[1029];
+    memcpy(bad_copy, dmsg, 1029);
+    bad_copy[500] ^= 1;
+    if (caissa512_duplex8x_decrypt_r(k32, n16, (const uint8_t *)"DUP-AAD", 7, bad_copy, 1029, tag, CAISSA512_ROUNDS) != 0) {
+        fprintf(stderr, "[FAIL] CAISSA-512 Duplex AEAD accepted tampered ciphertext!\n"); free(buf); return 1;
+    }
+    for (int i = 0; i < 1029; i++) {
+        if (bad_copy[i] != 0) { fprintf(stderr, "[FAIL] CAISSA-512 Duplex AEAD did not zeroize on failure!\n"); free(buf); return 1; }
+    }
+    if (!caissa512_duplex8x_decrypt_r(k32, n16, (const uint8_t *)"DUP-AAD", 7, dmsg, 1029, tag, CAISSA512_ROUNDS) ||
+        memcmp(dmsg, dorig, 1029) != 0) {
+        fprintf(stderr, "[FAIL] CAISSA-512 Duplex AEAD round-trip failed!\n"); free(buf); return 1;
+    }
+    printf("[PASS] CAISSA-512 1-Pass 8-Lane Duplex AEAD round-trip, tamper rejection & zeroize!\n");
     free(buf);
 #endif
     return 0;

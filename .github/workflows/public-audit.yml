@@ -31,6 +31,7 @@ jobs:
       - name: 1. Microsoft Z3 Formal SMT Proofs (5/5 UNSAT)
         run: |
           python3 z3_proof.py
+          python3 z3_caissa512_trails.py
           python3 sat_active_bounds.py
           python3 multiround_diff_check.py
 
