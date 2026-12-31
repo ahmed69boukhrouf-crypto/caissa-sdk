@@ -42,7 +42,7 @@ jobs:
       - name: Build native caissa-cli (Linux / macOS)
         if: runner.os != 'Windows'
         run: |
-          gcc -O3 -std=gnu99 -Wall -Wextra -Werror -fstack-protector-strong caissa_cli.c -o ${{ matrix.bin }}
+          gcc -O3 -std=gnu99 -Wall -Wextra -Werror -Wno-unknown-pragmas -fstack-protector-strong caissa_cli.c -o ${{ matrix.bin }}
           ./${{ matrix.bin }} selftest
           shasum -a 256 ${{ matrix.bin }} > ${{ matrix.bin }}.sha256
           cat ${{ matrix.bin }}.sha256
@@ -51,7 +51,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          gcc -O3 -std=gnu99 -Wall -Wextra -Werror caissa_cli.c -lbcrypt -o ${{ matrix.bin }}
+          gcc -O3 -std=gnu99 -Wall -Wextra -Werror -Wno-unknown-pragmas caissa_cli.c -lbcrypt -o ${{ matrix.bin }}
           .\${{ matrix.bin }} selftest
           $h = (Get-FileHash ${{ matrix.bin }} -Algorithm SHA256).Hash.ToLower()
           "$h  ${{ matrix.bin }}" | Out-File -Encoding ascii ${{ matrix.bin }}.sha256
