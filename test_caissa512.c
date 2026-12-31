@@ -54,7 +54,58 @@ int main(void) {
         clock_gettime(CLOCK_MONOTONIC, &t1);
         g_sink ^= buf[0] ^ buf[sz - 1];
         double sec = (double)(t1.tv_sec - t0.tv_sec) + (double)(t1.tv_nsec - t0.tv_nsec) * 1e-9;
-        printf("[BENCH] CAISSA-512 1T AVX2 (%2dr): %.1f MB/s (sink=%llu)\n",
+        printf("[BENCH] CAISSA-512 CTR 1T AVX2 (%2dr): %.1f MB/s (sink=%llu)\n",
+               r, (double)sz / (1024.0 * 1024.0 * sec), (unsigned long long)g_sink);
+    }
+
+    /* 4. 8-Lane Tree-Hash AVX2 == Scalar equivalence across edge lengths */
+    size_t lens[6] = {0, 17, 255, 256, 513, 4096};
+    for (int t = 0; t < 6; t++) {
+        uint8_t h_avx[32], h_sca[32];
+        caissa512_tree_core(NULL, NULL, NULL, 0, buf, lens[t], h_avx, CAISSA512_ROUNDS, 0);
+        caissa512_tree_core(NULL, NULL, NULL, 0, buf, lens[t], h_sca, CAISSA512_ROUNDS, 1);
+        if (memcmp(h_avx, h_sca, 32) != 0) {
+            fprintf(stderr, "[FAIL] CAISSA-512 Tree-Hash AVX2 != Scalar at len=%zu\n", lens[t]);
+            free(buf); return 1;
+        }
+    }
+    printf("[PASS] CAISSA-512 8-Lane Tree-Hash AVX2 == Scalar bit-for-bit!\n");
+
+    /* 5. AEAD round-trip + tamper rejection */
+    uint8_t k32[32], n16[16], tag[32], msg[1024], orig[1024];
+    for (int i = 0; i < 32; i++) k32[i] = (uint8_t)(i + 1);
+    for (int i = 0; i < 16; i++) n16[i] = (uint8_t)(0xB0 + i);
+    for (int i = 0; i < 1024; i++) msg[i] = orig[i] = (uint8_t)((i * 29) ^ 0xA5);
+    caissa512_aead_encrypt_r(k32, n16, (const uint8_t *)"C512-AAD", 8, msg, 1024, tag, CAISSA512_ROUNDS);
+    tag[0] ^= 1;
+    if (caissa512_aead_decrypt_r(k32, n16, (const uint8_t *)"C512-AAD", 8, msg, 1024, tag, CAISSA512_ROUNDS) != 0) {
+        fprintf(stderr, "[FAIL] CAISSA-512 AEAD accepted tampered tag!\n"); free(buf); return 1;
+    }
+    tag[0] ^= 1;
+    if (!caissa512_aead_decrypt_r(k32, n16, (const uint8_t *)"C512-AAD", 8, msg, 1024, tag, CAISSA512_ROUNDS) ||
+        memcmp(msg, orig, 1024) != 0) {
+        fprintf(stderr, "[FAIL] CAISSA-512 AEAD round-trip failed!\n"); free(buf); return 1;
+    }
+    printf("[PASS] CAISSA-512 8-Lane AVX2 AEAD round-trip & 1-bit tamper rejection!\n");
+
+    /* 6. Single-threaded 1T AVX2 Tree-Hash & AEAD throughput (32 MB, 12r & 8r) */
+    for (int r = 12; r >= 8; r -= 4) {
+        uint8_t digest[32];
+        struct timespec t0, t1;
+        clock_gettime(CLOCK_MONOTONIC, &t0);
+        caissa512_hash_r(buf, sz, digest, r);
+        clock_gettime(CLOCK_MONOTONIC, &t1);
+        g_sink ^= digest[0];
+        double sec = (double)(t1.tv_sec - t0.tv_sec) + (double)(t1.tv_nsec - t0.tv_nsec) * 1e-9;
+        printf("[BENCH] CAISSA-512 Hash 1T AVX2 (%2dr): %.1f MB/s (sink=%llu)\n",
+               r, (double)sz / (1024.0 * 1024.0 * sec), (unsigned long long)g_sink);
+
+        clock_gettime(CLOCK_MONOTONIC, &t0);
+        caissa512_aead_encrypt_r(k32, n16, (const uint8_t *)"BENCH", 5, buf, sz, tag, r);
+        clock_gettime(CLOCK_MONOTONIC, &t1);
+        g_sink ^= tag[0] ^ buf[sz - 1];
+        sec = (double)(t1.tv_sec - t0.tv_sec) + (double)(t1.tv_nsec - t0.tv_nsec) * 1e-9;
+        printf("[BENCH] CAISSA-512 AEAD 1T AVX2 (%2dr): %.1f MB/s (sink=%llu)\n",
                r, (double)sz / (1024.0 * 1024.0 * sec), (unsigned long long)g_sink);
     }
     free(buf);
