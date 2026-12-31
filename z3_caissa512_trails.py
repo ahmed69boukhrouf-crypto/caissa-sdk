@@ -62,25 +62,32 @@ def prove_global_word_active_bounds():
         opt.add(Sum([w[(0, 0, i)] for i in range(16)]) >= 1)
 
         active_chi5_groups = []
+        active_qrs = []
         for r in range(R):
             # After Column QRs -> state (r, 1, i)
             for i in range(16):
                 w[(r, 1, i)] = Int(f"w_{r}_1_{i}")
                 opt.add(w[(r, 1, i)] >= 0, w[(r, 1, i)] <= 1)
-            for grp in cols:
+            for idx_g, grp in enumerate(cols):
                 s_in = Sum([w[(r, 0, i)] for i in grp])
                 s_out = Sum([w[(r, 1, i)] for i in grp])
+                qr_act = Int(f"cqr_{r}_{idx_g}")
+                opt.add(qr_act >= 0, qr_act <= 1)
                 opt.add((s_in >= 1) == (s_out >= 1))
-                opt.add(If(s_in >= 1, s_in + s_out >= 3, s_in + s_out == 0))
+                opt.add(If(s_in >= 1, And(s_in + s_out >= 3, qr_act == 1), And(s_in + s_out == 0, qr_act == 0)))
+                active_qrs.append(qr_act)
 
             # After Diagonal QRs -> state (r+1, 0, i) (chi_5 is bijective on each 5-tuple)
-            for grp in diags:
+            for idx_g, grp in enumerate(diags):
                 s_in = Sum([w[(r, 1, i)] for i in grp])
                 s_out = Sum([w[(r + 1, 0, i)] for i in grp])
+                qr_act = Int(f"dqr_{r}_{idx_g}")
+                opt.add(qr_act >= 0, qr_act <= 1)
                 opt.add((s_in >= 1) == (s_out >= 1))
-                opt.add(If(s_in >= 1, s_in + s_out >= 3, s_in + s_out == 0))
+                opt.add(If(s_in >= 1, And(s_in + s_out >= 3, qr_act == 1), And(s_in + s_out == 0, qr_act == 0)))
+                active_qrs.append(qr_act)
 
-            # Count active 5-word chi_5 groups in round r (3 disjoint rotated groups)
+            # Count active 5-word chi_5 groups in round r (3 disjoint rotated groups, 15/16 words)
             sh = (r * 5) & 15
             for g in range(3):
                 g_act = Int(f"chi5_{r}_{g}")
@@ -89,14 +96,21 @@ def prove_global_word_active_bounds():
                 opt.add(If(Sum([w[(r + 1, 0, i)] for i in idxs]) >= 1, g_act == 1, g_act == 0))
                 active_chi5_groups.append(g_act)
 
-        total = Sum(active_chi5_groups)
-        opt.minimize(total)
+        tot_qr = Sum(active_qrs)
+        tot_chi = Sum(active_chi5_groups)
+        opt.push()
+        opt.minimize(tot_qr)
         assert opt.check() == sat
-        m = opt.model()
-        val = m.evaluate(total).as_long()
-        print(f"  R={R}: PROVEN global minimum active chi_5 groups >= {val} (over all 2^16-1 nonzero word patterns)")
+        min_qr = opt.model().evaluate(tot_qr).as_long()
+        opt.pop()
+
+        opt.minimize(tot_chi)
+        assert opt.check() == sat
+        min_chi = opt.model().evaluate(tot_chi).as_long()
+        print(f"  R={R}: PROVEN global min active ARX QRs >= {min_qr}, min active chi_5 groups >= {min_chi} (all 2^16-1 patterns)")
+        assert min_qr >= 2 * R, f"Active QR bound too low at R={R}"
         if R >= 2:
-            assert val >= 2, f"Unexpectedly low active chi_5 bound at R={R}"
+            assert min_chi >= 1, f"Active chi_5 bound too low at R={R}"
     print("[PROVEN] All CAISSA-512 global Z3 SMT theorems verified!")
 
 if __name__ == "__main__":

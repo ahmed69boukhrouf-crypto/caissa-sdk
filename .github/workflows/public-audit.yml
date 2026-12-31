@@ -9,6 +9,7 @@ on:
       - "*.h"
       - "*.c"
       - "z3_proof.py"
+      - "z3_caissa512_trails.py"
       - ".github/workflows/public-audit.yml"
 
 permissions:
