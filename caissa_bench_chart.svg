@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="642" viewBox="0 0 980 642" font-family="Consolas, Menlo, monospace">
+<rect width="980" height="642" fill="#0b0d12"/>
+<text x="28" y="40" fill="#f4f6fb" font-size="22" font-weight="bold" font-family="Segoe UI, Arial, sans-serif">CAISSA vs. OpenSSL — Single Core, Same CPU, 128 MB</text>
+<text x="28" y="66" fill="#8b93a7" font-size="13">AMD EPYC 9V74 • GitHub Actions run 53030461168 • higher is better (MB/s)</text>
+<text x="318" y="116" fill="#e2e8f0" font-size="13" text-anchor="end">OpenSSL AES-256-CTR (AES-NI hardware)</text>
+<rect x="330" y="102" width="520" height="20" rx="3" fill="#64748b"/>
+<text x="858" y="117" fill="#f4f6fb" font-size="13">7,904.4</text>
+<text x="318" y="150" fill="#e2e8f0" font-size="13" text-anchor="end">OpenSSL ChaCha20 (asm)</text>
+<rect x="330" y="136" width="335" height="20" rx="3" fill="#64748b"/>
+<text x="673" y="151" fill="#f4f6fb" font-size="13">5,097.9</text>
+<text x="318" y="184" fill="#e2e8f0" font-size="13" text-anchor="end">OpenSSL ChaCha20-Poly1305 (asm)</text>
+<rect x="330" y="170" width="236" height="20" rx="3" fill="#64748b"/>
+<text x="574" y="185" fill="#f4f6fb" font-size="13">3,588.2</text>
+<text x="318" y="218" fill="#e2e8f0" font-size="13" text-anchor="end">CAISSA-512 CTR (8r, AVX-512)</text>
+<rect x="330" y="204" width="229" height="20" rx="3" fill="#10b981"/>
+<text x="567" y="219" fill="#f4f6fb" font-size="13">3,482.8</text>
+<text x="318" y="252" fill="#e2e8f0" font-size="13" text-anchor="end">CAISSA-512 CTR (12r, AVX-512)</text>
+<rect x="330" y="238" width="158" height="20" rx="3" fill="#34d399"/>
+<text x="496" y="253" fill="#f4f6fb" font-size="13">2,412.5</text>
+<text x="318" y="286" fill="#e2e8f0" font-size="13" text-anchor="end">OpenSSL SHA-256 (SHA-NI hardware)</text>
+<rect x="330" y="272" width="113" height="20" rx="3" fill="#64748b"/>
+<text x="451" y="287" fill="#f4f6fb" font-size="13">1,730.1</text>
+<text x="318" y="320" fill="#e2e8f0" font-size="13" text-anchor="end">CAISSA-512 Tree-Hash (8r)</text>
+<rect x="330" y="306" width="99" height="20" rx="3" fill="#38bdf8"/>
+<text x="437" y="321" fill="#f4f6fb" font-size="13">1,507.1</text>
+<text x="318" y="354" fill="#e2e8f0" font-size="13" text-anchor="end">CAISSA-512 Duplex AEAD (8r)</text>
+<rect x="330" y="340" width="97" height="20" rx="3" fill="#38bdf8"/>
+<text x="435" y="355" fill="#f4f6fb" font-size="13">1,488.7</text>
+<text x="318" y="388" fill="#e2e8f0" font-size="13" text-anchor="end">CAISSA-512 Tree-Hash (12r)</text>
+<rect x="330" y="374" width="66" height="20" rx="3" fill="#7dd3fc"/>
+<text x="404" y="389" fill="#f4f6fb" font-size="13">1,006.6</text>
+<text x="318" y="422" fill="#e2e8f0" font-size="13" text-anchor="end">CAISSA-512 Duplex AEAD (12r)</text>
+<rect x="330" y="408" width="65" height="20" rx="3" fill="#7dd3fc"/>
+<text x="403" y="423" fill="#f4f6fb" font-size="13">997.6</text>
+<text x="318" y="456" fill="#e2e8f0" font-size="13" text-anchor="end">OpenSSL BLAKE2b-512</text>
+<rect x="330" y="442" width="59" height="20" rx="3" fill="#64748b"/>
+<text x="397" y="457" fill="#f4f6fb" font-size="13">907.3</text>
+<text x="318" y="490" fill="#e2e8f0" font-size="13" text-anchor="end">CAISSA-4096 CTR (8r, AVX2)</text>
+<rect x="330" y="476" width="46" height="20" rx="3" fill="#a78bfa"/>
+<text x="384" y="491" fill="#f4f6fb" font-size="13">700.1</text>
+<text x="318" y="524" fill="#e2e8f0" font-size="13" text-anchor="end">CAISSA-4096 Tree-Hash (12r)</text>
+<rect x="330" y="510" width="34" height="20" rx="3" fill="#a78bfa"/>
+<text x="372" y="525" fill="#f4f6fb" font-size="13">526.7</text>
+<text x="318" y="558" fill="#e2e8f0" font-size="13" text-anchor="end">OpenSSL SHA3-256</text>
+<rect x="330" y="544" width="31" height="20" rx="3" fill="#64748b"/>
+<text x="369" y="559" fill="#f4f6fb" font-size="13">480.4</text>
+<text x="28" y="602" fill="#8b93a7" font-size="12">Grey = OpenSSL reference (AES-NI / SHA-NI are dedicated CPU instructions). CAISSA default security = 12 rounds; 8r is the reduced fast preset.</text>
+<text x="28" y="622" fill="#8b93a7" font-size="12">Experimental research cipher — not independently cryptanalyzed. Source: bench_vs_openssl.c (public-audit.yml).</text>
+</svg>

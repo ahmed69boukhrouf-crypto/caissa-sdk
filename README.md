@@ -40,7 +40,7 @@ Pure Core: Zero AES • Zero SHA-256 • Zero S-Box Lookup Tables • Zero Exter
 
 ## Verified Benchmarks & Security Audits (100% Pure Standalone Core)
 
-![CAISSA-4096 Pure vs OpenSSL Benchmark & Audits](caissa_bench_chart.png)
+![CAISSA vs OpenSSL Same-CPU Single-Core Benchmark](caissa_bench_chart.svg)
 
 | Audit / Benchmark | Scope | Observed Result | Status |
 |---|---|---|---|
@@ -49,8 +49,8 @@ Pure Core: Zero AES • Zero SHA-256 • Zero S-Box Lookup Tables • Zero Exter
 | **PractRand v0.95** | `CAISSA-4096` (8r) & `CAISSA-2048` | **1 TB ($2^{40}$ B), 397 tests, 0 anomalies** (`4051s`, [public run 52639153155](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/52639153155)) | **PASS** |
 | **Microsoft Z3 SMT Proofs** | `QF_BV` & `Optimize` (`z3_proof.py` + `z3_caissa512_trails.py`) | **7/7 bijectivity/fixed-point UNSAT** + global min active ARX QRs (`2/6/8/12`) & $\chi_5$ (`R=1..4`) | **PROVEN** |
 | **C99 AEAD + Strict SIV (`caissa4096_aead.h`)** | Valgrind Secret-Taint CT + ASan + UBSan + `verify_binary_ct.py` | **0 Valgrind errors** • compiled x86-64 ELF binary CT verified (`0 div/idiv`) • RFC 5297-style `"SIV1"` + $S'$ re-verify | **0 ERRORS** |
-| **`CAISSA-512` 1T AVX2 vs OpenSSL (128 MB)** | Same-CPU CI ([run 53015801291](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/53015801291)) | **Tree-Hash:** `1,218.1 MB/s` (`8r`) / `827.1 MB/s` (`12r`) vs OpenSSL `BLAKE2b-512` (`908.3 MB/s`) & `SHA3-256` (`482.8 MB/s`) • **1-Pass Duplex AEAD:** `1,169.8 MB/s` (`8r`) / `800.1 MB/s` (`12r`) • **C99 AVX2 == Pure Rust (`caissa512.rs`)** | **VERIFIED** |
-| **`CAISSA-4096` Tree-Hash (1T AVX2, 128 MB)** | Same-CPU CI ([run 53015801291](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/53015801291)) | **`529.0 MB/s` (`12r`, 1-core)** vs OpenSSL `SHA3-256` (`482.8 MB/s`) (**`1.10×` faster**) | **VERIFIED** |
+| **`CAISSA-512` 1T AVX-512 / AVX2 vs OpenSSL (128 MB)** | Same-CPU CI (`AMD EPYC 9V74`, [run 53030461168](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/53030461168)) | **16-Lane AVX-512 CTR:** `3,482.8 MB/s` (`8r`) / `2,412.5 MB/s` (`12r`) • **Tree-Hash:** `1,507.1 MB/s` (`8r`) / `1,006.6 MB/s` (`12r`) vs OpenSSL `BLAKE2b-512` (`907.3 MB/s`) & `SHA3-256` (`480.4 MB/s`) • **1-Pass Duplex AEAD:** `1,488.7 MB/s` (`8r`) / `997.6 MB/s` (`12r`) • **C99 == Pure Rust (`caissa512.rs`)** | **VERIFIED** |
+| **`CAISSA-4096` Tree-Hash (1T AVX2, 128 MB)** | Same-CPU CI (`AMD EPYC 9V74`, [run 53030461168](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/53030461168)) | **`526.7 MB/s` (`12r`, 1-core)** vs OpenSSL `SHA3-256` (`480.4 MB/s`) (**`1.10×` faster**) | **VERIFIED** |
 | **L3 Cryptanalysis & Mode Proofs** | `phase2_caissa512_cryptanalysis.py`, `phase2_linear_boomerang_anf.py`, [MODE_PROOFS.md](MODE_PROOFS.md) | RX (`254.9/512` R1), Bidirectional Forward/Inverse Zero-Sum (`0/16` R2), Boomerang (`0/2048`), Sakura Indifferentiability + MRAE/CMT-4 | **PASS** |
 | **Freestanding Argon2id (`caissa_argon2id.h`)** | RFC 9106 Section 5.3 KAT (C99 & WASM) | **100% RFC 9106 KAT match** (`0 imports`, `0 malloc`; 16 MiB `t=3` in `189 ms` WASM) | **PASS** |
 | **Native `caissa-cli` (`caissa_cli.c`)** | Linux x86_64, macOS arm64, Windows x86_64 | **3/3 OS built + `selftest` + SHA-256 + GitHub Build Provenance Attestation** | **PASS** |
