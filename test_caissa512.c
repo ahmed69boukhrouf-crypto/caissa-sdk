@@ -61,6 +61,26 @@ int main(void) {
     }
 #endif
 
+    /* Streaming CTR (AVX-512 / AVX2 / scalar tail) == pure scalar keystream KAT */
+    {
+        size_t clen = 5000u;
+        uint8_t *cbuf = (uint8_t *)malloc(clen), *cref = (uint8_t *)malloc(clen);
+        if (!cbuf || !cref) return 1;
+        for (size_t i = 0; i < clen; i++) cbuf[i] = cref[i] = (uint8_t)(i * 7u + 3u);
+        caissa512_xor_ctr_r(cbuf, clen, key8, nonce4, CAISSA512_ROUNDS);
+        for (size_t blk = 0; blk * 64u < clen; blk++) {
+            uint8_t ks[64];
+            caissa512_block_scalar(key8, nonce4, (uint64_t)blk, ks, CAISSA512_ROUNDS);
+            for (size_t j = 0; j < 64u && blk * 64u + j < clen; j++) cref[blk * 64u + j] ^= ks[j];
+        }
+        if (memcmp(cbuf, cref, clen) != 0) {
+            fprintf(stderr, "[FAIL] CAISSA-512 streaming CTR != Scalar keystream!\n");
+            free(cbuf); free(cref); return 1;
+        }
+        free(cbuf); free(cref);
+        printf("[PASS] CAISSA-512 streaming CTR (SIMD path + tail) == Scalar keystream bit-for-bit!\n");
+    }
+
     /* 3. Single-threaded 1T AVX2 throughput (32 MB, 12r & 8r) */
     size_t sz = 32u * 1024u * 1024u;
     uint8_t *buf = (uint8_t *)malloc(sz);
