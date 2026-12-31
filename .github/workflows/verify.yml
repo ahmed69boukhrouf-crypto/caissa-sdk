@@ -46,6 +46,7 @@ jobs:
           python3 caissa2048.py
           python3 phase2_caissa512_cryptanalysis.py
           python3 phase2_linear_boomerang_anf.py
+          python3 phase2_diff_linear_symmetry.py
           python3 verify_binary_ct.py
           node caissa2048.mjs
           rustc -O caissa2048.rs -o test_rs && ./test_rs

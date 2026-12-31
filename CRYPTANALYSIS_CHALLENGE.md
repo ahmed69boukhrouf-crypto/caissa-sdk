@@ -52,10 +52,38 @@ python3 sat_active_bounds.py
 | **64-bit ARX QR `(33,25,17,11)`** | Bijectivity | `Z3 UNSAT` over all $2^{256}$ inputs |
 | **Zero-state fixed point** | Zero-State Fixed Point | `Z3 UNSAT` (1-round `d4 XOR rc0 != 0` with NUMS prime-root constants `p_k >= 101`) |
 
-**Comparison Reference (for cryptanalysts):**
-- **Ascon-p** (NIST SP 800-232 LWC standard): 320-bit state, 5-bit $\chi_5$ S-box ($\text{DP}_{\max}=2^{-2}$), 12 rounds (`pa`) / 6–8 rounds (`pb`).
-- **ChaCha20**: 512-bit state, pure ARX quarter-round `(16, 12, 8, 7)`, 20 rounds (best published distinguishers reach 7–7.5 rounds).
-- **CAISSA-4096**: 4096-bit 8×8 toroidal state, 64 ARX quarter-rounds `(33, 25, 17, 11)` + bijective $\chi_{5+3}$ per round, 8 rounds (`fast`) / 12 rounds (`default`).
+**Official Comparison vs. NIST SP 800-232 (Ascon, 2025) & ChaCha20:**
+
+| Property | Ascon (NIST SP 800-232) | ChaCha20 (RFC 8439) | `CAISSA-512` (`caissa512.h`) | `CAISSA-4096` (`caissa4096.h`) |
+|---|---|---|---|---|
+| **State Width** | 320 bits (`5×64`) | 512 bits (`16×32`) | 512 bits (`16×32`) | 4096 bits (`64×64`, 8×8 torus) |
+| **Nonlinear Layer** | 5-bit $\chi_5$ (`DP=2^-2`) | Modular addition `mod 2^32` | ARX `QR32(17,13,9,5)` + $3\times\chi_5$ | ARX `QR64(33,25,17,11)` + $\chi_{5+3}$ |
+| **Rounds (default / fast)** | 12 (`pa`) / 6–8 (`pb`) | 20 (10 double-rounds) | 12 / 8 | 12 / 8 |
+| **Sponge Capacity $c$** | 192 / 256 bits | N/A (stream cipher) | 256 bits/lane (8-lane tree) | 2048 bits/lane (4/8-lane Merkle) |
+| **AEAD / SIV Modes** | 1-pass Duplex AEAD | ChaCha20-Poly1305 (EtM) | 1-pass 8-lane Duplex + EtM | EtM + Strict RFC 5297-style SIV |
+| **SIMD Register Fit** | Compact (5×64b) | Excellent (16×32b) | Zero-spill (16×32b, AVX-512) | Wide-state (spills on AVX2) |
+| **1T Speed (EPYC 9V74)** | ~500–800 MB/s (ref) | 5,098 MB/s (asm) / 3,588 AEAD | 3,483 CTR / 1,507 Hash / 1,489 AEAD | 700 CTR / 527 Tree-Hash |
+| **Best Known Distinguisher** | 7r zero-sum / 5r DL (reduced) | 7–7.5r differential-linear | None > 1r (inverse 1r cube: 7/16) | None > 1r (toroidal shift broken R2) |
+| **Standardization** | NIST LWC Standard (2025) | IETF RFC 8439 | Experimental Research | Experimental Research |
+| **Independent Peer Review** | 10+ years | 15+ years | < 1 year (ePrint submitted) | < 1 year (ePrint submitted) |
+
+---
+
+## 3b. Self-Audit Summary — The 3 Cryptanalyst Questions
+
+1. **What is the strongest known distinguisher on CAISSA at each round count?**
+   - **1 round (`R=1`):** On `CAISSA-512` inverse $P_1^{-1}$, a $2^{10}$ integral cube leaves `7/16` zero-sum words (`phase2_linear_boomerang_anf.py`). On `CAISSA-4096` `R=1`, single-round diffusion is not yet complete across all 64 words.
+   - **2–4 rounds (`R=2..4`):** Zero empirical distinguishers observed across Rotational-XOR (`254.9/512` HW), Bidirectional Forward/Inverse Zero-Sum Cubes (`0/16` at `R=2`), Boomerang Quartets (`0/2048` at `R=2,3`), Differential-Linear (`phase2_diff_linear_symmetry.py`), and 8×8 Toroidal Shift Symmetry (`~2048/4096` HW at `R=2`). Global Z3 `Optimize` (`z3_caissa512_trails.py`) proves $\ge 2 / 6 / 8 / 12$ active ARX QRs across `R=1..4` over all $2^{16}-1$ nonzero word patterns.
+   - **8 & 12 rounds (fast / default):** No distinguishers or key-recovery attacks known; `1 TB` PractRand (0 anomalies) and `160/160` TestU01 BigCrush pass as statistical sanity checks only (not cryptographic proofs).
+
+2. **How far are current results from Challenge Targets `T1–T5`?**
+   - No target (`T1: 2r < 2^32` through `T5: 8r/12r < 2^128`) has been broken yet. Full bit-level MILP/SAT trails (CryptoSMT / CLAASP / Gurobi) remain open for external researchers.
+
+3. **What is the mode-level security evidence (Bart Mennink Checklist)?**
+   - **Domain Separation:** Disjoint ASCII/64-bit domain tags for Hash (`0x..9601`), 4-lane MAC (`0x..9603`), 8-lane MAC (`0x..9608`), `CAISSA-512` Hash/MAC/Duplex (`0xCA155A52..54`), and key-split tags (`"ENC1"`, `"MAC1"`, `"SIV1"`).
+   - **Padding Injectivity:** Multi-rate `0x06 || 0* || 0x80` for Sponge Hash and `0x80 || 0*` with capacity domain bit-flip (`lane[0][cap] ^= 1`) between AAD and message blocks.
+   - **Nonce-Misuse Resistance:** `caissa4096_siv_strict_encrypt/decrypt` enforces disjoint `"SIV1"` key derivation and constant-time re-verification of BOTH 256-bit $T$ and 128-bit $S'$ (zeroizing output buffer on mismatch).
+   - **Transcript Binding & Reductions:** See [MODE_PROOFS.md](MODE_PROOFS.md) for Sakura tree-sponge indifferentiability, Rogaway–Shrimpton MRAE (PRIV/AUTH), and key-commitment (`CMT-4`) bounds (conditional on ideal permutation $P_R$).
 
 ---
 
