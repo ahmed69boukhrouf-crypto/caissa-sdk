@@ -70,13 +70,15 @@ def prove_global_word_active_bounds():
             for grp in cols:
                 s_in = Sum([w[(r, 0, i)] for i in grp])
                 s_out = Sum([w[(r, 1, i)] for i in grp])
-                opt.add(If(s_in + s_out >= 1, s_in + s_out >= 3, s_in + s_out == 0))
+                opt.add((s_in >= 1) == (s_out >= 1))
+                opt.add(If(s_in >= 1, s_in + s_out >= 3, s_in + s_out == 0))
 
             # After Diagonal QRs -> state (r+1, 0, i) (chi_5 is bijective on each 5-tuple)
             for grp in diags:
                 s_in = Sum([w[(r, 1, i)] for i in grp])
                 s_out = Sum([w[(r + 1, 0, i)] for i in grp])
-                opt.add(If(s_in + s_out >= 1, s_in + s_out >= 3, s_in + s_out == 0))
+                opt.add((s_in >= 1) == (s_out >= 1))
+                opt.add(If(s_in >= 1, s_in + s_out >= 3, s_in + s_out == 0))
 
             # Count active 5-word chi_5 groups in round r (3 disjoint rotated groups)
             sh = (r * 5) & 15
