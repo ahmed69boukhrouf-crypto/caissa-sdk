@@ -1,4 +1,5 @@
 //! CAISSA-2048 Pure v2.1 — Experimental 2048-bit Toroidal ARX-Chi Permutation & Sponge Hash
+//! Copyright (c) 2026 Ahmed Boukhrouf. Dual-licensed: AGPL-3.0-only / Commercial
 //!
 //! **WARNING:** Experimental research cipher. Do **not** use to protect real production data
 //! without an independent third-party cryptographic audit.
@@ -109,6 +110,12 @@ pub fn caissa_hash(data: &[u8], out_len: usize) -> Vec<u8> {
             }
         }
         if out.len() < out_len { permute(&mut state, 12); }
+    }
+    for w in state.iter_mut() {
+        unsafe { core::ptr::write_volatile(w, 0); }
+    }
+    for b in last.iter_mut() {
+        unsafe { core::ptr::write_volatile(b, 0); }
     }
     out
 }

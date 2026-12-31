@@ -1,6 +1,6 @@
 /* ============================================================================
  * caissa2048.h — CAISSA-2048 Pure v2.1 Single-Header C99 Reference SDK
- * Copyright (c) 2026 Ahmed Boukhrouf. All Rights Reserved (Proprietary).
+ * Copyright (c) 2026 Ahmed Boukhrouf. Dual-licensed: AGPL-3.0-only / Commercial
  *
  * 100% Original 8x8 Chess-Geometry 2048-bit Permutation (Zero External Crypto)
  *   - ARX Rotations: (17, 13, 9, 5) — CAISSA-specific
@@ -17,6 +17,9 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
+#if defined(_MSC_VER)
+#include <intrin.h>
+#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -84,6 +87,7 @@ static inline void caissa_pawn_chi_row(uint32_t *s, int row_base, int rot) {
 }
 
 void caissa2048_permute(uint32_t s[64], int rounds) {
+    if (rounds <= 0) return;
     for (int r = 0; r < rounds; r++) {
         /* 1. ROOK — Ranks & Files */
         for (int row = 0; row < 8; row++) {
@@ -122,6 +126,11 @@ void caissa2048_permute(uint32_t s[64], int rounds) {
 static void caissa2048_zeroize(void *ptr, size_t len) {
     volatile uint8_t *p = (volatile uint8_t *)ptr;
     while (len--) *p++ = 0;
+#if defined(__GNUC__) || defined(__clang__)
+    __asm__ __volatile__("" : : "r"(ptr) : "memory");
+#elif defined(_MSC_VER)
+    _ReadWriteBarrier();
+#endif
 }
 
 static inline uint32_t caissa_load_le32(const uint8_t *p) {

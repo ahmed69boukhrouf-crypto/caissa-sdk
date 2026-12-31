@@ -1,5 +1,6 @@
 // caissa2048.mjs — CAISSA-2048 Pure v2.1 Official JavaScript / Node.js ES Module
-// Copyright (c) 2026 Ahmed Boukhrouf. All Rights Reserved (DOI: 10.5281/zenodo.25717215)
+// Copyright (c) 2026 Ahmed Boukhrouf. Dual-licensed: AGPL-3.0-only / Commercial
+// Official Specification (Zenodo v2 DOI): 10.5281/zenodo.25724626
 
 export const ROYAL_CONSTANTS = new Uint32Array([
   0x0CC4A611,0x261DC1F2,0x5815A7BE,0x70B7ED67,0xA1513C69,0x44F93635,0x720DCDFD,0xB467369E,
@@ -55,30 +56,54 @@ export function permute(s, rounds = 12) {
   }
 }
 
+function xorRateLE(state, src, offset) {
+  for (let i = 0; i < 32; i++) {
+    const p = offset + (i << 2);
+    const w = (src[p] | (src[p + 1] << 8) | (src[p + 2] << 16) | (src[p + 3] << 24)) >>> 0;
+    state[i] = (state[i] ^ w) >>> 0;
+  }
+}
+
 export function caissaHash(data, outLen = 32) {
-  const bytes = (typeof data === 'string') ? new TextEncoder().encode(data) : data;
+  if (!Number.isInteger(outLen) || outLen < 0) {
+    throw new RangeError('outLen must be a non-negative integer');
+  }
+  let bytes;
+  if (typeof data === 'string') {
+    bytes = new TextEncoder().encode(data);
+  } else if (data instanceof Uint8Array) {
+    bytes = data;
+  } else if (data instanceof ArrayBuffer) {
+    bytes = new Uint8Array(data);
+  } else {
+    throw new TypeError('data must be a string, Uint8Array, or ArrayBuffer');
+  }
+
   const state = new Uint32Array(64);
   state[32] = 0xCA155A01; state[33] = outLen >>> 0; state[63] = 0x48415348;
-  const sb = new Uint8Array(state.buffer);
   let off = 0;
   while (bytes.length - off >= 128) {
-    for (let i = 0; i < 128; i++) sb[i] ^= bytes[off + i];
+    xorRateLE(state, bytes, off);
     permute(state, 12); off += 128;
   }
   const last = new Uint8Array(128);
   const rem = bytes.length - off;
   if (rem > 0) last.set(bytes.subarray(off), 0);
   last[rem] ^= 0x06; last[127] ^= 0x80;
-  for (let i = 0; i < 128; i++) sb[i] ^= last[i];
+  xorRateLE(state, last, 0);
   permute(state, 12);
   const out = new Uint8Array(outLen);
   let outOff = 0;
   while (outOff < outLen) {
     const take = Math.min(128, outLen - outOff);
-    out.set(sb.subarray(0, take), outOff);
+    for (let i = 0; i < take; i++) {
+      out[outOff + i] = (state[i >>> 2] >>> ((i & 3) << 3)) & 0xFF;
+    }
     outOff += take;
     if (outOff < outLen) permute(state, 12);
   }
+  state.fill(0);
+  last.fill(0);
   return out;
 }
 

@@ -1,6 +1,6 @@
 # CAISSA-2048 & CAISSA-4096 Pure SDK — API Reference
 
-> **Status:** `CAISSA-2048` and `CAISSA-4096 Pure` are experimental research primitives (Zenodo DOI: `10.5281/zenodo.25724626`, IACR ePrint `xxxx/114959`). Do not use standalone for production confidentiality until independent third-party cryptanalysis is complete. For real files today, use `CAISSA Vault` Hybrid mode (`CAISSA-4096 SIV + NIST AES-256-GCM`).
+> **Status:** `CAISSA-2048` and `CAISSA-4096 Pure` are experimental research primitives (Zenodo DOI: `10.5281/zenodo.25724626`, submitted to IACR ePrint (ID pending)). Do not use standalone for production confidentiality until independent third-party cryptanalysis is complete. For real files today, use `CAISSA Vault` Hybrid mode (`CAISSA-4096 SIV + NIST AES-256-GCM`).
 
 ---
 

@@ -1,5 +1,5 @@
 // caissa2048.rs — CAISSA-2048 Pure v2.1 Official Rust Reference Implementation
-// Copyright (c) 2026 Ahmed Boukhrouf. All Rights Reserved (DOI: 10.5281/zenodo.25717215)
+// Copyright (c) 2026 Ahmed Boukhrouf. Dual-licensed: AGPL-3.0-only / Commercial (DOI: 10.5281/zenodo.25724626)
 // Compile & verify: rustc -O caissa2048.rs -o test_rs && ./test_rs
 
 pub const ROYAL_CONSTANTS: [u32; 48] = [
@@ -104,6 +104,12 @@ pub fn caissa_hash(data: &[u8], out_len: usize) -> Vec<u8> {
             }
         }
         if out.len() < out_len { permute(&mut state, 12); }
+    }
+    for w in state.iter_mut() {
+        unsafe { core::ptr::write_volatile(w, 0); }
+    }
+    for b in last.iter_mut() {
+        unsafe { core::ptr::write_volatile(b, 0); }
     }
     out
 }

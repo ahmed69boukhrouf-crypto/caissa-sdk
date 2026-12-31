@@ -9,12 +9,19 @@
     "./wasm": "./caissa4096_wasm.mjs",
     "./caissa4096_siv.wasm": "./caissa4096_siv.wasm"
   },
+  "files": [
+    "caissa2048.mjs",
+    "caissa4096_wasm.mjs",
+    "caissa4096_siv.wasm",
+    "README.md",
+    "LICENSE"
+  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/ahmed69boukhrouf-crypto/caissa-sdk.git"
   },
   "homepage": "https://ahmed69boukhrouf-crypto.github.io/caissa-2048/",
-  "keywords": ["cryptography", "arx", "chi", "sponge", "hash", "aead", "siv", "constant-time", "zero-dependency"],
+  "keywords": ["cryptography", "arx", "chi", "sponge", "hash", "aead", "siv", "zero-dependency"],
   "author": "Ahmed Boukhrouf <ahmed69boukhrouf@gmail.com>",
   "license": "AGPL-3.0-only"
 }

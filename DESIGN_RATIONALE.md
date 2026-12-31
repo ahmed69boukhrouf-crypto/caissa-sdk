@@ -30,8 +30,9 @@
 - **Why $\lfloor \operatorname{frac}(\sqrt{p_k}) \cdot 2^w \rfloor$ for primes $p_k \ge 101$?** Transparent Nothing-Up-My-Sleeve (NUMS) construction with zero hidden degrees of freedom, precomputed as exact `static const` integers (avoiding x86 80-bit `long double` vs ARM64/MSVC 53-bit `sqrtl` divergence).
 - **Why inject into asymmetric positions (`s[27], s[28], s[35], s[36]` + `s[(7r) mod 64]`)?** Breaks both rotational symmetry across rows/columns and slide symmetry across rounds.
 
-### 1.6 4-Lane Keyed Merkle-Sponge MAC & SIV Mode
-- **Why SIV (`CAISSA-SIV`)?** Accidental nonce reuse (VM snapshots, container restarts, poor RNGs) catastrophically breaks standard `AES-GCM` and `ChaCha20-Poly1305`. Deriving a 128-bit synthetic nonce from `MAC(key, user_nonce, aad, plaintext)` prevents keystream reuse.
+### 1.6 4-Lane Keyed Merkle-Sponge MAC & Two-Stage SIV-then-EtM Mode
+- **Why Two-Stage `SIV-then-EtM` (`CAISSA-SIV`)?** Accidental nonce reuse (VM snapshots, container restarts, poor RNGs) catastrophically breaks standard `AES-GCM` and `ChaCha20-Poly1305`. `CAISSA-SIV` uses a two-stage Synthetic-Nonce Encrypt-then-MAC construction (`48`-byte overhead: `syn_nonce16 || tag32`): Stage 1 derives a 128-bit synthetic nonce `syn_nonce16 = MAC(key, user_nonce, aad, plaintext)` to prevent keystream reuse; Stage 2 encrypts under `(key, syn_nonce16)` and computes a 256-bit EtM authentication tag `tag32` over `(syn_nonce16, aad, ciphertext)`. Decryption verifies `tag32` in constant time before decrypting and does not re-derive or re-verify `syn_nonce16` against the recovered plaintext.
+- **Key Separation Requirement:** Do **not** reuse the same 32-byte master key between standard `caissa4096_aead_encrypt` and `caissa4096_siv_encrypt` (matching `API.md` and `CAISSA_ePrint_v2.2.html`).
 - **Why 4-lane Merkle-Sponge with distinct domain separators?** Allows 4-lane `AVX2` (`1024 B/perm`) while keeping bit-for-bit identity on `ARM64`, `WASM`, and `Scalar`, with per-lane index `lane[l][35] = l` and domain constant `0xCA155A409603ULL` preventing cross-lane swap forgeries.
 
 ---
@@ -61,7 +62,32 @@
 - All-zero state fixed point is proven impossible in 1 round (`Z3 UNSAT`, `z3_proof.py`) due to distinct prime-root round constants.
 - Round-dependent constant indexing `(4r) mod 48` and rotating $\chi$ offset `(r + row) mod 8` make rounds non-identical, obstructing basic slide attacks.
 
+### 2.5 Verified Phase 2 Reduced-Round Cryptanalysis Findings
+Structured internal cryptanalysis (Phase 2) identified the following exact sub-round and reduced-round properties:
+- **`L1..L3` Chessboard-Color Invariant:** Sub-layers `L1` (rows), `L2` (columns), and `L3` (`(+1,+1)` diagonals) preserve the chessboard parity `(row + col) mod 2`. Consequently, there is a **probability-1 boomerang distinguisher** on the `L1..L3` sub-round alone. Layer `L4` (`(+2,+1)` non-local toroidal stride) and layer `L5` ($\chi_{5+3}$) break this parity invariant.
+- **Probability-1 3-Word MSB `qr64` Trail:** Within a single 64-bit ARX quarter-round `qr64`, the 3-word MSB difference `{a, b, c} = 2^{63}` propagates deterministically (probability 1) to `{b' = 2^{10}, c' = 2^{63}}`.
+- **Practical 1-Round Exact Boomerang:** On `r = 1` full round, an exact boomerang distinguisher succeeds empirically at `3/200 ≈ 2^{-6.06}`.
+- **Complete Empirical Saturation at `r = 2`:** Across rotational-XOR (`RX`, tested across `r = 1..4`), boomerang distinguishers, and `2^{12}` integral probes, all tested empirical distinguishers saturate completely at `r = 2`. Relative to this empirical saturation point, `8` rounds (`8r` fast) provides a **4× margin** and `12` rounds (`12r` default) provides a **6× margin**.
+- **Round-Constant (`iota_t`) Overlaps:** The rotating constant injection index `s[(7r) mod 64]` overlaps with the static center slots at rounds `r = 0, 1, 4, 5`. While the remaining distinct center constants still break fixed points and round symmetry, this overlap is documented explicitly for external cryptanalysts.
+
 ---
 
-## 3. How to Help Break It
-See [CRYPTANALYSIS_CHALLENGE.md](CRYPTANALYSIS_CHALLENGE.md) for standalone `2, 3, 4, 5`-round harnesses (`challenge_reduced_rounds.c`). Valid breaks are permanently credited in the Hall of Fame and future Zenodo / IACR ePrint revisions.
+## 3. Fair Multi-Size Node.js WASM Benchmarks (`i5-6200U`, 1T)
+
+Measured on `Intel Core i5-6200U`, `Node.js v22.23.3`, single-threaded (`1T`), median of 5 runs (freestanding `wasm32 -nostdlib`):
+- **Footprint & Startup:** `19,047 B` raw WASM • `6,360 B` gzip • `0.395 ms` init.
+
+| Payload Size | `CAISSA-4096` Hash (WASM 1T) | `CAISSA-4096` SIV (WASM 1T) |
+|---|---:|---:|
+| `64 B` | `7.98 MB/s` | `0.38 MB/s` |
+| `1 KB` | `29.58 MB/s` | `3.91 MB/s` |
+| `16 KB` | `37.50 MB/s` | `11.90 MB/s` |
+| `1 MB` | `38.35 MB/s` | `13.68 MB/s` |
+| `8 MB` | `26.39 MB/s` | `13.10 MB/s` |
+
+> **Honest Context:** Native OpenSSL C/assembly implementations (with hardware AES-NI / SHA-NI / AVX2) are much faster for bulk throughput. The scalar WASM build optimizes for zero external dependencies, a `6.36 KB` gzip footprint, and `0.395 ms` cold-start latency in browser and Node.js environments.
+
+---
+
+## 4. How to Help Break It
+See [CRYPTANALYSIS_CHALLENGE.md](CRYPTANALYSIS_CHALLENGE.md) for standalone `2–6` round `CAISSA-4096` harnesses (`challenge_reduced_rounds.c`). Valid breaks are permanently credited in the Hall of Fame and future Zenodo / IACR ePrint revisions.

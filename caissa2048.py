@@ -1,7 +1,8 @@
 """
 caissa2048.py — CAISSA-2048 Pure v2.1 Official Python 3 Binding
-Copyright (c) 2026 Ahmed Boukhrouf. All Rights Reserved (DOI: 10.5281/zenodo.25717215)
-Zero external dependencies; supports optional C99 shared-library acceleration via ctypes.
+Copyright (c) 2026 Ahmed Boukhrouf. Dual-licensed: AGPL-3.0-only / Commercial
+Official Specification (Zenodo v2 DOI): 10.5281/zenodo.25724626
+Zero external dependencies (pure Python 3 reference implementation).
 """
 import struct
 
@@ -69,6 +70,8 @@ def permute(s: list[int], rounds: int = 12) -> None:
         s[(r * 7) & 63] ^= ROYAL_CONSTANTS[(r * 3 + 1) % 48]
 
 def caissa_hash(data: bytes, out_len: int = 32) -> bytes:
+    if out_len < 0:
+        raise ValueError("out_len must be >= 0")
     state = [0] * 64
     state[32] = 0xCA155A01
     state[33] = out_len & MASK32

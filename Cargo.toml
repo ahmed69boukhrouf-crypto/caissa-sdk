@@ -8,6 +8,7 @@ repository = "https://github.com/ahmed69boukhrouf-crypto/caissa-sdk"
 homepage = "https://ahmed69boukhrouf-crypto.github.io/caissa-2048/"
 keywords = ["cryptography", "arx", "sponge", "hash", "constant-time"]
 categories = ["cryptography"]
+include = ["lib.rs", "caissa2048.rs", "Cargo.toml", "README.md", "LICENSE"]
 
 [lib]
 name = "caissa_2048"

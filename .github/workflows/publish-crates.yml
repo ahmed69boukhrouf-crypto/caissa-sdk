@@ -22,6 +22,7 @@ jobs:
       - name: Verify Rust build & tests
         run: |
           cargo --version
+          cargo test
           rustc -O caissa2048.rs -o test_rs && ./test_rs
 
       - name: Publish to crates.io

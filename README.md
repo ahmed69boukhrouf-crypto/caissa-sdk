@@ -25,8 +25,8 @@ Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zer
 
 - **CAISSA Vault (Free 100% Offline PWA Encryptor — Hybrid + Self-Decrypting `.html` Capsules):** https://ahmed69boukhrouf-crypto.github.io/caissa-2048/vault.html
 - **Live Interactive Locked Capsule Demo (Passphrase `CAISSA2026`):** https://ahmed69boukhrouf-crypto.github.io/caissa-2048/try-capsule.html
-- **Instant Commercial License Checkout (`$99` Indie / `$499` Enterprise White-Label):** https://ko-fi.com/caissacrypto/shop
-- **Official Whitepaper (Zenodo v2 DOI):** https://doi.org/10.5281/zenodo.25724626 (revised academic v2.2 submitted to IACR ePrint `xxxx/114959` & SUPERCOP)
+- **Instant Commercial License Checkout (`$99` Indie / `$499` Startup / Team White-Label / `$2,500` Enterprise NDA Eval):** https://ko-fi.com/caissacrypto/shop ([PRICING.md](PRICING.md))
+- **Official Whitepaper (Zenodo v2 DOI):** https://doi.org/10.5281/zenodo.25724626 (revised academic v2.2 submitted to IACR ePrint (ID pending) & SUPERCOP)
 - **Live Interactive Browser Sandbox & KAT Verifier:** https://ahmed69boukhrouf-crypto.github.io/caissa-2048/
 - **API Reference & Contributor Guide:** [API.md](API.md) &bull; [CONTRIBUTING.md](CONTRIBUTING.md)
 - **Enterprise Data Room & Due Diligence:** [DATA_ROOM.md](DATA_ROOM.md) &bull; [PRICING.md](PRICING.md)
@@ -41,7 +41,7 @@ Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zer
 
 | Audit / Benchmark | Scope | Observed Result | Status |
 |---|---|---|---|
-| **TestU01 1.2.3 `BigCrush`** | `CAISSA-4096` (8r, direct C AVX2) | **160 / 160 statistics — All tests were passed** (`2h 06m 03s`) | **PASS** |
+| **TestU01 1.2.3 `BigCrush`** | `CAISSA-4096` (8r, direct C AVX2) | **106 tests (160 statistics) — All passed** (`2h 06m 03s`) | **PASS** |
 | **TestU01 1.2.3 `Crush`** | `CAISSA-4096` (8r, direct C AVX2) | **144 / 144 statistics — All tests were passed** (`19m 56s`) | **PASS** |
 | **PractRand v0.95** | `CAISSA-4096` (8r) & `CAISSA-2048` | **1 TB ($2^{40}$ B), 397 tests, 0 anomalies** (`4051s`, [public run 52639153155](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/52639153155)) | **PASS** |
 | **Microsoft Z3 SMT Proofs** | `QF_BV` formal bit-vector solver | **5 / 5 theorems UNSAT** (bijectivity on $2^{256}$ & zero-fixed-point) | **PROVEN** |
@@ -52,7 +52,7 @@ Zero AES • Zero SHA-256 • Zero Argon2id • Zero S-Box Lookup Tables • Zer
 | **WebAssembly (`wasm32 -nostdlib`)** | Browser & Node.js (Hash + AEAD + SIV) | **`19,047 bytes` (18.6 KB, includes 4-lane Merkle-Sponge), zero imports**, SIV round-trip + tamper check | **PASS** |
 | **All-in-One Footprint (`gcc -Os`)** | `caissa4096_aead.h` (AEAD+SIV+Hash) | **`3,548 bytes` (3.5 KB)** `.text` (`0` `.data`, `0` `.bss`) | **PASS** |
 | **Valgrind Secret-Taint CT** | `VALGRIND_MAKE_MEM_UNDEFINED` on keys | **0 errors from 0 contexts** (0 secret-dependent branches/indices) | **PASS** |
-| **Google OSS-Fuzz (`libFuzzer`)** | `ASan + UBSan` (up to 8 KB hostile inputs) | **147,369 executions (`4,753/s`), 0 crashes, 0 UB** | **PASS** |
+| **Google OSS-Fuzz (`libFuzzer`)** | `ASan + UBSan` (`max_len=4 KB`) | **500,000 executions (`max_len=4 KB`, ASan + UBSan, 0 crashes, 0 UB)** | **PASS** |
 | **Wycheproof Edge-Case Suite** | Counter wraparound, all-0/FF keys, 2,000 diff trials | **0 mismatches (`AVX2 == Scalar`)** | **PASS** |
 | **`dudect` Constant-Time** | 100,000 interleaved boards | **Welch $t = 0.438$ (2048b) & $t = 1.231$ (4096b)** | **PASS** |
 | **Exact DDT / LAT Bounds** | Exhaustive $\chi_5$ ($32\times 32$) & $\chi_3$ ($8\times 8$) | **$\text{DP}_{\max} = 2^{-2}$ • $|\text{corr}|_{\max} = 2^{-1}$** | **PROVEN** |
@@ -89,7 +89,7 @@ node caissa2048.mjs
 
 ## Open Cryptanalysis Challenge
 
-Can you distinguish 4-round or 6-round `CAISSA-P` with complexity $< 2^{64}$, find a 4-round `CaissaHash-256` collision, or demonstrate a key-dependent timing leak? Valid findings receive permanent Hall-of-Fame and co-author attribution. Contact: `ahmed69boukhrouf@gmail.com`.
+Can you distinguish 2–6 rounds of `CAISSA-4096` from a random permutation with complexity $< 2^{64}$, find a reduced-round `CaissaHash-256` collision, or demonstrate a key-dependent timing leak? See [CRYPTANALYSIS_CHALLENGE.md](CRYPTANALYSIS_CHALLENGE.md) for standalone harnesses and submission rules. Valid findings receive permanent Hall-of-Fame and co-author attribution. Contact: `ahmed69boukhrouf@gmail.com`.
 
 ---
 

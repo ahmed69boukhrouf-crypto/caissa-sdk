@@ -4,7 +4,7 @@
 
 | Version | Primitives | Status |
 |---|---|---|
-| `v2.1.0` | `caissa2048.h` (12r default), `caissa4096.h` (12r default / 8r fast), `caissa4096_aead.h` | Active |
+| `v2.1.2` | `caissa2048.h` (12r default), `caissa4096.h` (12r default / 8r fast), `caissa4096_aead.h` | Active |
 
 ## Reporting a Vulnerability or Cryptanalytic Finding
 
@@ -18,7 +18,7 @@ Please allow reasonable time for triage and verification before public disclosur
 
 ## Open Cryptanalysis Challenge
 
-1. **Reduced-Round Distinguisher:** Distinguish 4-round or 6-round `CAISSA-P` from a random permutation with complexity `< 2^64`.
+1. **Reduced-Round Distinguisher:** Distinguish 2–6 rounds of `CAISSA-4096` from a random permutation with complexity `< 2^64` (see [CRYPTANALYSIS_CHALLENGE.md](CRYPTANALYSIS_CHALLENGE.md)).
 2. **Reduced-Round Hash Collision:** Produce a collision on 4-round `CaissaHash-256`.
 3. **Side-Channel Audit:** Demonstrate a key-dependent timing leak or secret-dependent branch/index (`Valgrind` / `dudect |t| > 4.5`) in `caissa2048.h`, `caissa4096.h`, or `caissa4096_aead.h`.
 

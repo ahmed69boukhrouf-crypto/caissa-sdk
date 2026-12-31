@@ -15,8 +15,12 @@ int main(void) {
     uint8_t buf[256];
     memcpy(buf, orig, len);
 
-    /* 1. Mark secret key UNDEFINED in Valgrind — ANY secret-dependent branch/index FAILS! */
+    /* 1. Mark secret key (and plaintext under CAISSA_VALGRIND_CT) UNDEFINED in Valgrind —
+     *    ANY secret-dependent branch/index FAILS! */
     VALGRIND_MAKE_MEM_UNDEFINED(key, sizeof(key));
+#ifdef CAISSA_VALGRIND_CT
+    VALGRIND_MAKE_MEM_UNDEFINED(buf, len);
+#endif
     caissa4096_aead_encrypt(key, nonce, (const uint8_t *)"AAD-v2", 6, buf, len, tag);
     int ok = caissa4096_aead_decrypt(key, nonce, (const uint8_t *)"AAD-v2", 6, buf, len, tag);
     VALGRIND_MAKE_MEM_DEFINED(&ok, sizeof(ok));
@@ -25,7 +29,10 @@ int main(void) {
     if (!ok || memcmp(buf, orig, len) != 0) { fprintf(stderr, "[FAIL] AEAD round-trip!\n"); return 1; }
     printf("[PASS] AEAD Encrypt/Decrypt round-trip under Valgrind Secret-Taint CT (0 secret branches)\n");
 
-    /* 2. 1-bit tamper rejection */
+    /* 2. 1-bit tamper rejection (AEAD) */
+#ifdef CAISSA_VALGRIND_CT
+    VALGRIND_MAKE_MEM_UNDEFINED(buf, len);
+#endif
     caissa4096_aead_encrypt(key, nonce, (const uint8_t *)"AAD-v2", 6, buf, len, tag);
     buf[len / 2] ^= 1;
     int bad = caissa4096_aead_decrypt(key, nonce, (const uint8_t *)"AAD-v2", 6, buf, len, tag);
@@ -37,6 +44,10 @@ int main(void) {
     uint8_t m1[64], m2[64];
     memcpy(m1, "Message-1-Same-Nonce-SIV-Test", 29);
     memcpy(m2, "Message-2-Same-Nonce-SIV-Test", 29);
+#ifdef CAISSA_VALGRIND_CT
+    VALGRIND_MAKE_MEM_UNDEFINED(m1, 29);
+    VALGRIND_MAKE_MEM_UNDEFINED(m2, 29);
+#endif
     caissa4096_siv_encrypt(key, nonce, NULL, 0, m1, 29, syn1, tag1);
     caissa4096_siv_encrypt(key, nonce, NULL, 0, m2, 29, syn2, tag2);
     VALGRIND_MAKE_MEM_DEFINED(syn1, 16); VALGRIND_MAKE_MEM_DEFINED(syn2, 16);
@@ -50,9 +61,45 @@ int main(void) {
     }
     printf("[PASS] Pure CAISSA-4096 SIV Nonce-Misuse Resistance under Valgrind CT\n");
 
+    /* 3b. SIV 1-bit tag & ciphertext tamper rejection */
+#ifdef CAISSA_VALGRIND_CT
+    VALGRIND_MAKE_MEM_UNDEFINED(m1, 29);
+#endif
+    caissa4096_siv_encrypt(key, nonce, NULL, 0, m1, 29, syn1, tag1);
+    tag1[0] ^= 1;
+    int bad_siv_tag = caissa4096_siv_decrypt(key, syn1, NULL, 0, m1, 29, tag1);
+    VALGRIND_MAKE_MEM_DEFINED(&bad_siv_tag, sizeof(bad_siv_tag));
+    if (bad_siv_tag != 0) { fprintf(stderr, "[FAIL] Tampered SIV tag was NOT rejected!\n"); return 1; }
+    tag1[0] ^= 1;
+    m1[0] ^= 1;
+    int bad_siv_ct = caissa4096_siv_decrypt(key, syn1, NULL, 0, m1, 29, tag1);
+    VALGRIND_MAKE_MEM_DEFINED(&bad_siv_ct, sizeof(bad_siv_ct));
+    if (bad_siv_ct != 0) { fprintf(stderr, "[FAIL] Tampered SIV ciphertext was NOT rejected!\n"); return 1; }
+    printf("[PASS] SIV 1-bit tag & ciphertext tamper rejected in constant time\n");
+
+    /* 3c. Zero-length plaintext (len = 0) AEAD & SIV checks */
+    uint8_t empty_buf[1] = {0};
+    caissa4096_aead_encrypt(key, nonce, (const uint8_t *)"AAD-0", 5, empty_buf, 0, tag);
+    int ok_aead0 = caissa4096_aead_decrypt(key, nonce, (const uint8_t *)"AAD-0", 5, empty_buf, 0, tag);
+    VALGRIND_MAKE_MEM_DEFINED(&ok_aead0, sizeof(ok_aead0));
+    if (!ok_aead0) { fprintf(stderr, "[FAIL] Zero-length AEAD round-trip failed!\n"); return 1; }
+
+    caissa4096_siv_encrypt(key, nonce, (const uint8_t *)"AAD-0", 5, empty_buf, 0, syn1, tag1);
+    int ok_siv0 = caissa4096_siv_decrypt(key, syn1, (const uint8_t *)"AAD-0", 5, empty_buf, 0, tag1);
+    VALGRIND_MAKE_MEM_DEFINED(&ok_siv0, sizeof(ok_siv0));
+    if (!ok_siv0) { fprintf(stderr, "[FAIL] Zero-length SIV round-trip failed!\n"); return 1; }
+    tag1[0] ^= 1;
+    int bad_siv0 = caissa4096_siv_decrypt(key, syn1, (const uint8_t *)"AAD-0", 5, empty_buf, 0, tag1);
+    VALGRIND_MAKE_MEM_DEFINED(&bad_siv0, sizeof(bad_siv0));
+    if (bad_siv0 != 0) { fprintf(stderr, "[FAIL] Zero-length tampered SIV tag was NOT rejected!\n"); return 1; }
+    printf("[PASS] Zero-length (len = 0) AEAD & SIV checks under Valgrind CT\n");
+
     /* 4. Large multi-stripe 4-lane AVX2 Merkle-Sponge SIV test (5000 bytes > 4*1024B) */
     uint8_t big[5000], big_orig[5000];
     for (int i = 0; i < 5000; i++) big[i] = big_orig[i] = (uint8_t)((i * 37) ^ 0x5A);
+#ifdef CAISSA_VALGRIND_CT
+    VALGRIND_MAKE_MEM_UNDEFINED(big, sizeof(big));
+#endif
     caissa4096_siv_encrypt(key, nonce, (const uint8_t *)"BIG-AAD", 7, big, sizeof(big), syn1, tag1);
     int ok_big = caissa4096_siv_decrypt(key, syn1, (const uint8_t *)"BIG-AAD", 7, big, sizeof(big), tag1);
     VALGRIND_MAKE_MEM_DEFINED(&ok_big, sizeof(ok_big));

@@ -46,6 +46,12 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (!caissa4096_siv_decrypt(key, syn, aad, aad_len, buf, msg_len, stag)) __builtin_trap();
     if (msg_len > 0 && memcmp(buf, msg, msg_len) != 0) __builtin_trap();
 
+    /* 5. Fuzz SIV 1-bit tamper rejection (must ALWAYS fail) */
+    if (msg_len > 0) memcpy(buf, msg, msg_len);
+    caissa4096_siv_encrypt(key, nonce, aad, aad_len, buf, msg_len, syn, stag);
+    stag[0] ^= 1;
+    if (caissa4096_siv_decrypt(key, syn, aad, aad_len, buf, msg_len, stag)) __builtin_trap();
+
     free(buf);
     return 0;
 }
