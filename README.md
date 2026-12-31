@@ -15,7 +15,7 @@ Pure Core: Zero AES • Zero SHA-256 • Zero S-Box Lookup Tables • Zero Exter
 [![TestU01 BigCrush](https://img.shields.io/badge/TestU01%20BigCrush-160%2F160%20PASSED-brightgreen)](#verified-benchmarks--security-audits)
 [![TestU01 Crush](https://img.shields.io/badge/TestU01%20Crush-144%2F144%20PASSED-brightgreen)](#verified-benchmarks--security-audits)
 [![PractRand](https://img.shields.io/badge/PractRand%20v0.95-1%20TB%20%2F%200%20Anomalies-brightgreen)](#verified-benchmarks--security-audits)
-[![Z3 SMT](https://img.shields.io/badge/Microsoft%20Z3%20SMT-5%2F5%20PROVEN%20UNSAT-brightgreen)](#verified-benchmarks--security-audits)
+[![Z3 SMT](https://img.shields.io/badge/Microsoft%20Z3%20SMT-7%2F7%20PROVEN%20UNSAT-brightgreen)](#verified-benchmarks--security-audits)
 [![Valgrind CT](https://img.shields.io/badge/Valgrind%20Secret--Taint-0%20Errors-brightgreen)](#verified-benchmarks--security-audits)
 [![npm](https://img.shields.io/npm/v/caissa-2048?label=npm&color=cb3837)](https://www.npmjs.com/package/caissa-2048)
 [![crates.io](https://img.shields.io/crates/v/caissa-2048?label=crates.io&color=dea584)](https://crates.io/crates/caissa-2048)
@@ -47,7 +47,7 @@ Pure Core: Zero AES • Zero SHA-256 • Zero S-Box Lookup Tables • Zero Exter
 | **TestU01 1.2.3 `BigCrush`** | `CAISSA-4096` (8r, direct C AVX2) | **106 tests (160 statistics) — All passed** (`2h 06m 03s`) | **PASS** |
 | **TestU01 1.2.3 `Crush`** | `CAISSA-4096` (8r, direct C AVX2) | **144 / 144 statistics — All tests were passed** (`19m 56s`) | **PASS** |
 | **PractRand v0.95** | `CAISSA-4096` (8r) & `CAISSA-2048` | **1 TB ($2^{40}$ B), 397 tests, 0 anomalies** (`4051s`, [public run 52639153155](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/52639153155)) | **PASS** |
-| **Microsoft Z3 SMT Proofs** | `QF_BV` & `Optimize` (`z3_proof.py` + `z3_caissa512_trails.py`) | **7/7 bijectivity/fixed-point UNSAT** + global min active ARX QRs (`2/6/8/12`) & $\chi_5$ (`R=1..4`) | **PROVEN** |
+| **Microsoft Z3 SMT Proofs** | `QF_BV` & `Optimize` (`z3_proof.py` + `z3_caissa512_trails.py`) | **7/7 bijectivity/fixed-point UNSAT** (`z3_proof.py` = 5 + `z3_caissa512_trails.py` = 2) + global min active ARX QRs (`2/6/8/12`) & $\chi_5$ (`R=1..4`) | **PROVEN** |
 | **C99 AEAD + Strict SIV (`caissa4096_aead.h`)** | Valgrind Secret-Taint CT + ASan + UBSan + `verify_binary_ct.py` | **0 Valgrind errors** • compiled x86-64 ELF binary CT verified (`0 div/idiv`) • RFC 5297-style `"SIV1"` + $S'$ re-verify | **0 ERRORS** |
 | **`CAISSA-512` 1T AVX-512 / AVX2 vs OpenSSL (128 MB)** | Same-CPU CI (`AMD EPYC 9V74`, [run 53030461168](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/53030461168)) | **16-Lane AVX-512 CTR:** `3,482.8 MB/s` (`8r`) / `2,412.5 MB/s` (`12r`) • **Tree-Hash:** `1,507.1 MB/s` (`8r`) / `1,006.6 MB/s` (`12r`) vs OpenSSL `BLAKE2b-512` (`907.3 MB/s`) & `SHA3-256` (`480.4 MB/s`) • **1-Pass Duplex AEAD:** `1,488.7 MB/s` (`8r`) / `997.6 MB/s` (`12r`) • **C99 == Pure Rust (`caissa512.rs`)** | **VERIFIED** |
 | **`CAISSA-4096` Tree-Hash (1T AVX2, 128 MB)** | Same-CPU CI (`AMD EPYC 9V74`, [run 53030461168](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/53030461168)) | **`526.7 MB/s` (`12r`, 1-core)** vs OpenSSL `SHA3-256` (`480.4 MB/s`) (**`1.10×` faster**) | **VERIFIED** |

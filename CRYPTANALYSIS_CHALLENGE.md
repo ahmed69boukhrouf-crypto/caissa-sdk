@@ -1,17 +1,17 @@
-# CAISSA-2048 & CAISSA-4096 — Open Reduced-Round Cryptanalysis Challenge
+# CAISSA-2048, CAISSA-4096 & CAISSA-512 — Open Reduced-Round Cryptanalysis Challenge
 
 **Status:** Open (No breaks reported yet)  
 **Author:** Ahmed Boukhrouf (`ahmed69boukhrouf@gmail.com`)  
 **Specification / DOI:** https://doi.org/10.5281/zenodo.25724626  
 **Public Verifiable SDK & CI:** https://github.com/ahmed69boukhrouf-crypto/caissa-sdk
 
-> **Transparency Note:** CAISSA-2048 & CAISSA-4096 have **not** yet undergone a paid third-party cryptanalytic audit. We explicitly welcome independent researchers to try to break reduced-round variants (and full 8-round / 12-round versions) and will credit every valid finding publicly in the Hall of Fame below.
+> **Transparency Note:** CAISSA-2048, CAISSA-4096, and CAISSA-512 have **not** yet undergone a paid third-party cryptanalytic audit. We explicitly welcome independent researchers to try to break reduced-round variants (and full 8-round / 12-round versions) and will credit every valid finding publicly in the Hall of Fame below.
 
 ---
 
 ## 1. Challenge Targets
 
-All targets use the exact unmodified reference headers (`caissa2048.h`, `caissa4096.h`, `caissa4096_aead.h`) and standalone harness `challenge_reduced_rounds.c`.
+All targets use the exact unmodified reference headers (`caissa2048.h`, `caissa4096.h`, `caissa4096_aead.h`, `caissa512.h`) and standalone harness `challenge_reduced_rounds.c`.
 
 | Tier | Primitive | Rounds | Target Goal | Complexity Bound |
 |---|---|---:|---|---|
@@ -72,7 +72,7 @@ python3 sat_active_bounds.py
 ## 3b. Self-Audit Summary — The 3 Cryptanalyst Questions
 
 1. **What is the strongest known distinguisher on CAISSA at each round count?**
-   - **1 round (`R=1`):** On `CAISSA-512` inverse $P_1^{-1}$, a $2^{10}$ integral cube leaves `7/16` zero-sum words (`phase2_linear_boomerang_anf.py`). On `CAISSA-4096` `R=1`, single-round diffusion is not yet complete across all 64 words.
+   - **1 round (`R=1`):** On `CAISSA-512` inverse $P_1^{-1}$, a $2^{10}$ integral cube leaves `7/16` zero-sum words (`phase2_linear_boomerang_anf.py`). On `CAISSA-4096` `R=1`, word-level diffusion is already complete (`64/64` active words; whitepaper v2.2 Theorem 3 and `multiround_diff_check.py`), while deterministic truncated-differential distinguishers remain only at sub-rounds 0.25-0.75 (60/48/32 zero-difference words, v2.2 Section 4.1); no full-round distinguisher above 1 round is known.
    - **2–4 rounds (`R=2..4`):** Zero empirical distinguishers observed across Rotational-XOR (`254.9/512` HW), Bidirectional Forward/Inverse Zero-Sum Cubes (`0/16` at `R=2`), Boomerang Quartets (`0/2048` at `R=2,3`), Differential-Linear (`phase2_diff_linear_symmetry.py`), and 8×8 Toroidal Shift Symmetry (`~2048/4096` HW at `R=2`). Global Z3 `Optimize` (`z3_caissa512_trails.py`) proves $\ge 2 / 6 / 8 / 12$ active ARX QRs across `R=1..4` over all $2^{16}-1$ nonzero word patterns.
    - **8 & 12 rounds (fast / default):** No distinguishers or key-recovery attacks known; `1 TB` PractRand (0 anomalies) and `160/160` TestU01 BigCrush pass as statistical sanity checks only (not cryptographic proofs).
 

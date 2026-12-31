@@ -1,8 +1,9 @@
 # Artifact Manifest — CAISSA SDK v4.0.0
 
-**Audit commit (caissa-sdk):** `743ac764acfd838783f31f20e9e264ffb3a2c98a`  
-**Site repo (caissa-2048):** `29c4ae8` (PWA + WASM artifact only)  
-**Generated:** 2026-12-31
+**Core freeze baseline (`caissa-sdk`):** `743ac764acfd838783f31f20e9e264ffb3a2c98a`  
+**Current `caissa-sdk` `main`:** `fbe4888` (0 diff vs `743ac76` across all 7 core files below)  
+**Site repo (`caissa-2048`):** baseline `29c4ae8` → current `main` `ab0c89b` (WASM/ML-KEM artifacts byte-identical; docs/metrics updated only)  
+**Generated:** 2026-12-31 *(no independent third-party audit has occurred yet)*
 
 ## Core source (SHA-256)
 
@@ -21,7 +22,7 @@ e267572a54a08ad528d7bbb717cb558ef92121c451dab170d7b6045c9f9d3f04  test_vectors.j
 ```
 37c293d3650305e24962ac0a551a5fa32c34a38662feef124258b97b740623cc  caissa4096_siv.wasm (36,860 B, 0 imports)
 8f9a505acf2154f4ef6438828e6d601c5d5831c8205d870fbc325b75a87e53d9  ml_kem768.mjs (bundled @noble/post-quantum, MIT)
-71d7b0318d61e58c74bc4effe3fe0b48f26c00620a41b3f69474c55a0958e126  CAISSA_ePrint_v2.2.pdf (468,248 B)
+71d7b0318d61e58c74bc4effe3fe0b48f26c00620a41b3f69474c55a0958e126  audit/spec/CAISSA_ePrint_v2.2.pdf (468,248 B)
 ```
 
 **WASM pin:** `EXPECTED_WASM_SHA256` in both `caissa-2048/index.html` and `caissa-2048/vault.html`
@@ -30,12 +31,14 @@ must equal `37c293d3650305e24962ac0a551a5fa32c34a38662feef124258b97b740623cc`.
 ## How to reproduce
 
 ```bash
-git checkout 743ac764acfd838783f31f20e9e264ffb3a2c98a
+git checkout fbe4888
+git diff 743ac764acfd838783f31f20e9e264ffb3a2c98a..fbe4888 -- \
+  caissa2048.h caissa4096.h caissa4096_aead.h caissa512.h caissa_argon2id.h caissa4096_wasm.c test_vectors.json
 python3 scripts/check_docs.py
 node verify_test_vectors.mjs <path/to/caissa4096_siv.wasm>
 # CI runs the full KAT / ASan+UBSan / Valgrind CT / fuzzing / comparison suite:
 # https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions
 ```
 
-Note: the audited commit hash above is `caissa-sdk` `main` at the time this pack was added; the
-files it contains are byte-identical in `main` after this commit (no core source changes).
+Note: `743ac764acfd838783f31f20e9e264ffb3a2c98a` is the core freeze baseline when this pack was
+added; all 7 core source/vector files listed above are byte-identical at `fbe4888` (0 diff).

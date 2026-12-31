@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CAISSA-4096: A Bijective 8x8 Toroidal ARX-Chi Permutation and Sponge-SIV AEAD</title>
+<style>
+  @page {
+    size: A4;
+    margin: 22mm 22mm 22mm 22mm;
+    @bottom-center {
+      content: counter(page);
+      font-family: "Times New Roman", "Liberation Serif", Georgia, serif;
+      font-size: 10pt;
+      color: #222;
+    }
+  }
+  body {
+    font-family: "Times New Roman", "Liberation Serif", Georgia, serif;
+    font-size: 10.5pt;
+    line-height: 1.42;
+    color: #111;
+    max-width: 170mm;
+    margin: 0 auto;
+    text-align: justify;
+    hyphens: auto;
+  }
+  .title-block {
+    text-align: center;
+    margin-bottom: 18pt;
+    border-bottom: 0.5pt solid #ccc;
+    padding-bottom: 12pt;
+  }
+  h1.paper-title {
+    font-size: 15.5pt;
+    font-weight: bold;
+    line-height: 1.25;
+    margin: 0 0 8pt 0;
+  }
+  .author {
+    font-size: 11pt;
+    margin: 4pt 0 2pt 0;
+  }
+  .affiliation {
+    font-size: 9.5pt;
+    color: #333;
+    font-style: italic;
+  }
+  .abstract-box {
+    margin: 12pt 10mm 16pt 10mm;
+    font-size: 9.5pt;
+    line-height: 1.38;
+  }
+  .abstract-box .abs-head {
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 4pt;
+    font-size: 10pt;
+  }
+  .keywords {
+    margin-top: 6pt;
+    font-size: 9pt;
+  }
+  h2 {
+    font-size: 12pt;
+    font-weight: bold;
+    margin: 16pt 0 6pt 0;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 10.5pt;
+    font-weight: bold;
+    margin: 11pt 0 4pt 0;
+    page-break-after: avoid;
+  }
+  p {
+    margin: 0 0 7pt 0;
+  }
+  .math, code {
+    font-family: "Cambria Math", "Times New Roman", serif;
+  }
+  code, pre {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 8.8pt;
+  }
+  .eq {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 8pt 0;
+    padding: 0 4pt;
+  }
+  .eq-body {
+    flex: 1;
+    text-align: center;
+    font-family: "Cambria Math", "Times New Roman", serif;
+    font-size: 10.5pt;
+  }
+  .eq-num {
+    font-size: 10pt;
+    color: #222;
+    min-width: 28pt;
+    text-align: right;
+  }
+  .env {
+    margin: 9pt 0;
+    padding: 7pt 10pt;
+    border-left: 2pt solid #222;
+    background: #fafafa;
+    page-break-inside: avoid;
+  }
+  .env-title {
+    font-weight: bold;
+    font-style: normal;
+  }
+  .env-italic {
+    font-style: italic;
+  }
+  .proof {
+    margin: 4pt 0 9pt 0;
+    padding-left: 6pt;
+  }
+  .proof-head {
+    font-style: italic;
+    font-weight: bold;
+  }
+  .qed {
+    float: right;
+    font-style: normal;
+  }
+  pre.algo {
+    background: #f8f8f8;
+    border-top: 1pt solid #333;
+    border-bottom: 1pt solid #333;
+    padding: 7pt 9pt;
+    margin: 8pt 0;
+    font-size: 8.5pt;
+    line-height: 1.35;
+    overflow-x: hidden;
+    white-space: pre-wrap;
+    page-break-inside: avoid;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 9pt 0 11pt 0;
+    font-size: 9pt;
+    page-break-inside: avoid;
+  }
+  table caption {
+    font-size: 9.2pt;
+    margin-bottom: 4pt;
+    text-align: left;
+    font-weight: bold;
+  }
+  th, td {
+    border-top: 0.6pt solid #444;
+    border-bottom: 0.6pt solid #444;
+    padding: 4pt 5pt;
+    text-align: left;
+  }
+  th {
+    border-top: 1.2pt solid #111;
+    border-bottom: 1pt solid #111;
+    background: #f4f4f4;
+    font-weight: bold;
+  }
+  tr:last-child td {
+    border-bottom: 1.2pt solid #111;
+  }
+  td.num, th.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  ol.refs {
+    font-size: 9pt;
+    line-height: 1.35;
+    padding-left: 18pt;
+  }
+  ol.refs li {
+    margin-bottom: 4pt;
+  }
+  .tv-box {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 8.2pt;
+    background: #f8f8f8;
+    border: 0.6pt solid #aaa;
+    padding: 6pt 8pt;
+    line-height: 1.4;
+    page-break-inside: avoid;
+  }
+</style>
+</head>
+<body>
+
+<div class="title-block">
+  <h1 class="paper-title">CAISSA-4096: A Bijective 8&times;8 Toroidal ARX&ndash;&chi;<sub>5+3</sub> Permutation<br>and Nonce-Misuse-Resistant Sponge-SIV Construction</h1>
+  <div class="author">Ahmed Boukhrouf</div>
+  <div class="affiliation">Independent Researcher, Tangier, Morocco &mdash; <code>ahmed69boukhrouf@gmail.com</code></div>
+  <div class="affiliation" style="margin-top:3pt;">Version 2.2 &mdash; December 31, 2026</div>
+</div>
+
+<div class="abstract-box">
+  <div class="abs-head">Abstract</div>
+  <p>We specify <strong>CAISSA-4096</strong>, a 4096-bit cryptographic permutation operating on an 8&times;8 state of 64-bit words, together with a 256-bit-keyed sponge hash, 4-lane Merkle-sponge MAC, and Synthetic Initialization Vector (SIV) authenticated encryption mode. Each round composes four disjoint 16-way parallel 64-bit ARX quarter-round layers indexed by toroidal row, column, diagonal (+1,+1), and knight (+2,+1) strides, followed by a row-rotated bijective nonlinear layer &chi;<sub>5+3</sub> = &chi;<sub>5</sub> &#8741; &chi;<sub>3</sub> and prime-derived round-constant injection.</p>
+  <p>We prove the bijectivity of &chi;<sub>5+3</sub> and of the full permutation &Pi;<sub><i>R</i></sub>, compute exact Differential Distribution Table (DDT) and Linear Approximation Table (LAT) bounds for both nonlinear components (DP<sub>max</sub> = LP<sub>max</sub> = 2<sup>&minus;2</sup>), and prove a combinatorial full-state word-diffusion theorem showing that any single active input word propagates through exactly 4 &rarr; 16 &rarr; 32 &rarr; 64 active words within a single round. We report reduced-round sub-layer truncated differential distinguishers (probability 1 up to 0.75 rounds, collapsing at 1.0 round), multi-round avalanche and 2<sup>8</sup>-integral experiments, and a security reduction for CAISSA-4096-SIV in the ideal permutation model. We explicitly distinguish the 4096-bit internal state from the claimed 256-bit security level and invite third-party cryptanalysis on reduced-round instances (2&ndash;6 rounds).</p>
+  <div class="keywords"><strong>Keywords:</strong> Symmetric cryptography &middot; ARX permutation &middot; &chi; nonlinearity &middot; Sponge construction &middot; Nonce-misuse-resistant AEAD &middot; SIV &middot; Cryptanalysis</div>
+</div>
+
+<h2>1. Introduction</h2>
+<p>Large-state cryptographic permutations have become foundational primitives for authenticated encryption, hashing, and deterministic key derivation following the sponge paradigm of Bertoni et al. [1] and its instantiations in Keccak/SHA-3 [2], Ascon [3], Gimli [4], and Xoodoo [5]. Separately, Add-Rotate-XOR (ARX) designs such as Salsa20/ChaCha20 [6] and BLAKE2/3 [7] achieve constant-time software performance without lookup tables, eliminating cache-timing side channels across x86-64, ARM64, and WebAssembly targets.</p>
+<p>Pure ARX permutations rely exclusively on modular addition for nonlinearity, which can admit rotational-XOR and modular-differential trail structures if diffusion across words is slow. Conversely, pure bitwise &chi;-based permutations require separate linear mixing layers (such as &theta;/&rho;/&pi; in Keccak) to achieve rapid cross-word diffusion. In this paper we study a hybrid 4096-bit permutation, <strong>CAISSA-4096</strong>, that combines four orthogonal toroidal 64-bit ARX mixing layers with a row-rotated bijective &chi;<sub>5+3</sub> layer in every round.</p>
+<p><strong>Contributions and Scope.</strong> This paper is self-contained and makes four concrete contributions:</p>
+<ol style="margin:4pt 0 8pt 16pt;">
+  <li><strong>Complete specification (Section 2):</strong> An unambiguous mathematical definition of the 4096-bit permutation &Pi;<sub><i>R</i></sub>, its round constants, the 2048-bit-rate sponge hash, the 4-lane Merkle-sponge MAC, and the CAISSA-4096-SIV AEAD mode.</li>
+  <li><strong>Structural and diffusion proofs (Section 3):</strong> Exact proofs of bijectivity for &chi;<sub>5+3</sub> and &Pi;<sub><i>R</i></sub>, exact DDT/LAT uniformity bounds for &chi;<sub>5</sub> and &chi;<sub>3</sub>, and a proof of full 64-word diffusion within 1 round (4 &rarr; 16 &rarr; 32 &rarr; 64).</li>
+  <li><strong>Reduced-round cryptanalysis (Section 4):</strong> Deterministic truncated differential distinguishers at 0.25, 0.50, and 0.75 rounds, avalanche statistics for 1&ndash;4 rounds, 2<sup>8</sup>-integral tests, and algebraic degree growth analysis, calibrating the 8-round (fast) and 12-round (default) margins.</li>
+  <li><strong>Mode-level security reduction (Section 5):</strong> Indifferentiability and nonce-misuse-resistant AEAD (MRAE) bounds for CAISSA-4096-SIV in the ideal permutation model, clearly separating the 4096-bit state width from the 256-bit security claim.</li>
+</ol>
+<p>We emphasize that empirical statistical suites (such as TestU01, Dieharder, PractRand, and NIST SP 800-22) are sanity checks rather than proofs of cryptographic security; we therefore treat them strictly as secondary implementation checks in Section 6 and base our security claims on structural bounds and open third-party cryptanalysis.</p>
+
+<h2>2. Specification of CAISSA-4096 and Modes</h2>
+
+<h3>2.1 State Representation and Notation</h3>
+<p>The internal state <i>S</i> &isin; (&Zopf;<sub>2<sup>64</sup></sub>)<sup>64</sup> consists of 64 little-endian 64-bit unsigned words (4096 bits = 512 bytes), indexed either linearly as <i>S</i>[0..63] or as an 8&times;8 toroidal matrix <i>S</i>[<i>r</i>, <i>c</i>] := <i>S</i>[8<i>r</i> + <i>c</i>] with <i>r</i>, <i>c</i> &isin; &Zopf;<sub>8</sub>. We denote 64-bit modular addition by &boxplus;, bitwise XOR by &oplus;, bitwise AND by &and;, bitwise NOT by &not;, and 64-bit left rotation by <i>k</i> bits as <code>&lt;&lt;&lt;</code> <i>k</i>.</p>
+
+<h3>2.2 The 64-Bit ARX Quarter-Round</h3>
+<p>Given four 64-bit words (<i>a</i>, <i>b</i>, <i>c</i>, <i>d</i>), the quarter-round <code>QR64(a, b, c, d)</code> updates them in place using rotation constants (33, 25, 17, 11):</p>
+<div class="eq">
+  <div class="eq-body">
+    <i>a</i> &larr; <i>a</i> &boxplus; <i>b</i>,&nbsp;&nbsp; <i>d</i> &larr; (<i>d</i> &oplus; <i>a</i>) <code>&lt;&lt;&lt;</code> 33,&nbsp;&nbsp;&nbsp;
+    <i>c</i> &larr; <i>c</i> &boxplus; <i>d</i>,&nbsp;&nbsp; <i>b</i> &larr; (<i>b</i> &oplus; <i>c</i>) <code>&lt;&lt;&lt;</code> 25,<br>
+    <i>a</i> &larr; <i>a</i> &boxplus; <i>b</i>,&nbsp;&nbsp; <i>d</i> &larr; (<i>d</i> &oplus; <i>a</i>) <code>&lt;&lt;&lt;</code> 17,&nbsp;&nbsp;&nbsp;
+    <i>c</i> &larr; <i>c</i> &boxplus; <i>d</i>,&nbsp;&nbsp; <i>b</i> &larr; (<i>b</i> &oplus; <i>c</i>) <code>&lt;&lt;&lt;</code> 11.
+  </div>
+  <div class="eq-num">(1)</div>
+</div>
+<p>Each rotation constant (33, 25, 17, 11) is odd and coprime to 64, avoiding byte- or 16-bit-aligned single-step shifts; the pairwise differences (33&minus;17 = 16, 25&minus;11 = 14) distribute carry propagation across word lanes.</p>
+
+<h3>2.3 Round Function of &Pi;<sub><i>R</i></sub></h3>
+<p>The permutation &Pi;<sub><i>R</i></sub> applies <i>R</i> rounds (<i>R</i> = 12 default; <i>R</i> = 8 fast mode) indexed by <i>t</i> = 0, &hellip;, <i>R</i>&minus;1. Each round <i>F</i><sub><i>t</i></sub> = &iota;<sub><i>t</i></sub> &#x2218; &chi;<sub><i>t</i></sub> &#x2218; &mu;<sub><i>K</i></sub> &#x2218; &mu;<sub><i>B</i></sub> &#x2218; &mu;<sub><i>C</i></sub> &#x2218; &mu;<sub><i>R</i></sub> consists of six sequential sub-layers:</p>
+<pre class="algo">Algorithm 1: Single Round F_t(S) of CAISSA-4096 (t in {0, ..., R-1})
+---------------------------------------------------------------------
+1. Row ARX (mu_R):    For r = 0..7:
+     QR64(S[r,0], S[r,2], S[r,4], S[r,6]);   QR64(S[r,1], S[r,3], S[r,5], S[r,7])
+2. Column ARX (mu_C): For c = 0..7:
+     QR64(S[0,c], S[2,c], S[4,c], S[6,c]);   QR64(S[1,c], S[3,c], S[5,c], S[7,c])
+3. Diagonal ARX (mu_B, stride (+1,+1)): For d = 0..7:
+     QR64(S[0,(d+0)&7], S[1,(d+1)&7], S[2,(d+2)&7], S[3,(d+3)&7])
+     QR64(S[4,(d+4)&7], S[5,(d+5)&7], S[6,(d+6)&7], S[7,(d+7)&7])
+4. Knight ARX (mu_K, stride (+2,+1)):   For k = 0..7:
+     QR64(S[0,(k+0)&7], S[2,(k+1)&7], S[4,(k+2)&7], S[6,(k+3)&7])
+     QR64(S[1,(k+4)&7], S[3,(k+5)&7], S[5,(k+6)&7], S[7,(k+7)&7])
+5. Rotated Chi (chi_t): For r = 0..7, let rot = (t + r) mod 8, idx[j] = 8r + ((j + rot) mod 8):
+     Apply chi_5 to (S[idx[0]], ..., S[idx[4]])  and  chi_3 to (S[idx[5]], S[idx[6]], S[idx[7]])
+     where chi_m(x_0, ..., x_{m-1})_j = x_j XOR ((NOT x_{(j+1) mod m}) AND x_{(j+2) mod m})
+6. Round Constants (iota_t): Let ci = (4t) mod 48.
+     S[27] ^= RC[ci+0];  S[28] ^= RC[ci+1];  S[35] ^= RC[ci+2];  S[36] ^= RC[ci+3]
+     S[(7t) mod 64] ^= RC[(3t + 1) mod 48]</pre>
+
+<h3>2.4 Nothing-Up-My-Sleeve Round Constants</h3>
+<p>The 48 round constants <code>RC[0..47]</code> are defined deterministically as <code>RC[k] = floor(frac(sqrt(p_k)) * 2^64)</code>, where <i>p</i><sub>0</sub> = 101, <i>p</i><sub>1</sub> = 103, &hellip;, <i>p</i><sub>47</sub> = 367 are the first 48 primes &ge; 101. Starting at 101 follows the SHA-2/BLAKE2 prime square-root convention while keeping the table disjoint from SHA-256/512's initial primes (2..19) for clean domain separation. Injecting four constants into the central 2&times;2 sub-grid <code>{S[27], S[28], S[35], S[36]}</code> plus one rotating word <code>S[(7t) mod 64]</code> breaks the trivial all-zero fixed point and row/column symmetry across rounds. We note two structural details of &iota;<sub><i>t</i></sub> for cryptanalysts: (i) the central index <code>ci = (4t) mod 48</code> has period 12 (covering exactly one period at the default <i>R</i> = 12, and repeating if <i>R</i> &gt; 12), and (ii) the rotating term <code>RC[(3t + 1) mod 48]</code> can coincide with a central constant or target one of <code>{27, 28, 35, 36}</code> at specific round indices <i>t</i>.</p>
+
+<h3>2.5 Sponge Hash, 4-Lane Merkle-Sponge MAC, and CAISSA-4096-SIV</h3>
+<p><strong>Sponge Hash.</strong> <code>CAISSA4096-Hash(M, L)</code> instantiates a sponge over &Pi;<sub>12</sub> with rate <i>r</i> = 2048 bits (256 bytes, words <code>S[0..31]</code>) and hidden capacity <i>c</i> = 2048 bits (words <code>S[32..63]</code>). Initial state sets <code>S[32] = 0xCA155A409601</code>, <code>S[33] = L</code>, and <code>S[63] = 0x484153484096</code>, using multi-rate padding <code>pad10*1</code> with domain byte <code>0x06</code> and final bit <code>0x80</code>.</p>
+<p><strong>Keyed 4-Lane Merkle-Sponge MAC.</strong> <code>CAISSA4096-MAC(K, N, A, D)</code> initializes four 4096-bit sponge lanes <i>L</i><sub>0</sub>, &hellip;, <i>L</i><sub>3</sub> with 256-bit key <i>K</i>, 128-bit nonce <i>N</i>, domain tag <code>0xCA155A409603</code>, lengths (|<i>A</i>|, |<i>D</i>|), and distinct lane index <i>l</i> &isin; {0,1,2,3}. After an initial permutation, associated data <i>A</i> is absorbed into <i>L</i><sub>0</sub> with domain bit flip <code>L_0[63] ^= 1</code>, and payload <i>D</i> is striped in 256-byte blocks across lanes <i>L</i><sub>0</sub>, &hellip;, <i>L</i><sub>3</sub> (enabling 4-way AVX2 SIMD). Finalization folds <i>L</i><sub>1</sub>, <i>L</i><sub>2</sub>, <i>L</i><sub>3</sub> into <i>L</i><sub>0</sub>'s 2048-bit rate with intervening permutations, XORs <i>K</i> into capacity words <code>L_0[32..35]</code>, permutes once more, and outputs a 256-bit tag <i>T</i> = <code>L_0[0..3]</code>.</p>
+<p><strong>CAISSA-4096-SIV (Two-Stage Synthetic-Nonce EtM AEAD).</strong> Given 256-bit master key <i>K</i>, 128-bit user nonce <i>N</i>, associated data <i>A</i>, and plaintext <i>P</i>, the reference implementation uses a two-stage <code>SIV-then-EtM</code> construction with 48-byte ciphertext overhead <i>S</i>(16) &#8741; <i>T</i>(32):</p>
+<ol style="margin:4pt 0 8pt 16pt;">
+  <li><em>Stage 1 (Synthetic Nonce Derivation):</em> Derive subkeys <i>K</i><sub>enc</sub><sup>(1)</sup> = <code>Hash(K &#8741; N &#8741; "ENC1", 32)</code> and <i>K</i><sub>mac</sub><sup>(1)</sup> = <code>Hash(K &#8741; N &#8741; "MAC1", 32)</code>. Compute <code>SIV_MAC</code> = <code>MAC(K_mac^(1), N, A, P)</code> &isin; {0,1}<sup>256</sup> and set the 128-bit synthetic nonce <i>S</i> = <code>SIV_MAC</code>[0..127].</li>
+  <li><em>Stage 2 (Key Re-Derivation &amp; Encrypt-then-MAC):</em> Re-derive stage-2 subkeys from <i>S</i>: <i>K</i><sub>enc</sub><sup>(2)</sup> = <code>Hash(K &#8741; S &#8741; "ENC1", 32)</code> and <i>K</i><sub>mac</sub><sup>(2)</sup> = <code>Hash(K &#8741; S &#8741; "MAC1", 32)</code>. Encrypt <i>P</i> into <i>C</i> by XORing with Davies&ndash;Meyer counter-mode keystream blocks <i>B</i><sub><i>i</i></sub> = &Pi;<sub><i>R</i></sub>(<i>I</i><sub><i>i</i></sub>) &boxplus; <i>I</i><sub><i>i</i></sub>, where <i>I</i><sub><i>i</i></sub>[<i>j</i>] = <code>RC[j mod 48]</code> &oplus; <i>K</i><sub>enc</sub><sup>(2)</sup>[<i>j</i> mod 4] (repeating the 4 key words across all 64 state words and wrapping <code>RC</code> for <i>j</i> &ge; 48), with <i>S</i> XORed into words 48..49, block counter <i>i</i> into word 52, and domain constant <code>0xCA155A4096</code> into word 63. Compute the 256-bit EtM tag <i>T</i> = <code>MAC(K_mac^(2), S, A, C)</code> and output (<i>S</i>, <i>C</i>, <i>T</i>).</li>
+  <li><em>Decryption (EtM Verification Only):</em> Given (<i>K</i>, <i>S</i>, <i>A</i>, <i>C</i>, <i>T</i>), decryption re-derives (<i>K</i><sub>enc</sub><sup>(2)</sup>, <i>K</i><sub>mac</sub><sup>(2)</sup>) from (<i>K</i>, <i>S</i>), recomputes <i>T</i>&prime; = <code>MAC(K_mac^(2), S, A, C)</code>, verifies <i>T</i>&prime; = <i>T</i> in constant time, and decrypts <i>C</i> only upon match. Decryption does <em>not</em> take <i>N</i> as input and does <em>not</em> re-verify <i>S</i> against the recovered plaintext <i>P</i>.</li>
+</ol>
+<p><strong>Key Separation Requirement.</strong> Because standalone <code>caissa4096_aead_encrypt</code> and stage 2 of <code>caissa4096_siv_encrypt</code> share the same subkey derivation labels (<code>"ENC1"</code>, <code>"MAC1"</code>), a master key <i>K</i> must never be reused across both modes.</p>
+
+<h2>3. Structural Properties and Diffusion Proofs</h2>
+
+<div class="env">
+  <span class="env-title">Theorem 1 (Bijectivity and Uniformity of &chi;<sub>5+3</sub>).</span>
+  <span class="env-italic">For every row <i>r</i> &isin; &Zopf;<sub>8</sub> and shift <i>rot</i> &isin; &Zopf;<sub>8</sub>, the rotated layer &chi;<sub>5+3</sub> = &chi;<sub>5</sub> &#8741; &chi;<sub>3</sub> is a bijection on (&Zopf;<sub>2<sup>64</sup></sub>)<sup>8</sup>. Bit-slice-wise, both &chi;<sub>5</sub> and &chi;<sub>3</sub> satisfy DP<sub>max</sub> = 2<sup>&minus;2</sup> and LP<sub>max</sub> = 2<sup>&minus;2</sup>, with algebraic degrees deg(&chi;<sub>5</sub>) = 2, deg(&chi;<sub>5</sub><sup>&minus;1</sup>) = 3, deg(&chi;<sub>3</sub>) = 2, and deg(&chi;<sub>3</sub><sup>&minus;1</sup>) = 2.</span>
+</div>
+<div class="proof">
+  <span class="proof-head">Proof.</span> Since <code>rot</code> merely applies a cyclic word permutation to the 8-word row, &chi;<sub>5+3</sub> partitions the row into two disjoint subsets of sizes <i>m</i> = 5 and <i>m</i> = 3, and operates independently on each bit position <i>b</i> &isin; {0, &hellip;, 63}. By Daemen [8, Prop. 6.2], the shift-invariant quadratic map &chi;<sub><i>m</i></sub>(<i>x</i>)<sub><i>j</i></sub> = <i>x</i><sub><i>j</i></sub> &oplus; (&not;<i>x</i><sub><i>j</i>+1</sub> &and; <i>x</i><sub><i>j</i>+2</sub>) on &Fopf;<sub>2</sub><sup><i>m</i></sup> is invertible if and only if <i>m</i> is odd (specifically, for <i>m</i> = 3 and <i>m</i> = 5, &chi;<sub><i>m</i></sub><sup>&minus;1</sup> is given by iterating the seed-leap reconstruction over odd cycle length). Because both 5 and 3 are odd and disjoint, &chi;<sub>5+3</sub> is bijective. Exhaustive evaluation over all 2<sup>5</sup> = 32 inputs of &chi;<sub>5</sub> and 2<sup>3</sup> = 8 inputs of &chi;<sub>3</sub> yields max DDT entries 8/32 = 2<sup>&minus;2</sup> and 2/8 = 2<sup>&minus;2</sup>, max LAT correlation magnitudes 16/32 and 4/8 (squared correlation LP<sub>max</sub> = 2<sup>&minus;2</sup>), and Algebraic Normal Form (ANF) degrees via M&ouml;bius transform of (2, 3) for (&chi;<sub>5</sub>, &chi;<sub>5</sub><sup>&minus;1</sup>) and (2, 2) for (&chi;<sub>3</sub>, &chi;<sub>3</sub><sup>&minus;1</sup>). <span class="qed">&#9633;</span>
+</div>
+
+<div class="env">
+  <span class="env-title">Theorem 2 (Bijectivity of &Pi;<sub><i>R</i></sub>).</span>
+  <span class="env-italic">For every <i>R</i> &ge; 1, the permutation &Pi;<sub><i>R</i></sub> : (&Zopf;<sub>2<sup>64</sup></sub>)<sup>64</sup> &rarr; (&Zopf;<sub>2<sup>64</sup></sub>)<sup>64</sup> is a bijection.</span>
+</div>
+<div class="proof">
+  <span class="proof-head">Proof.</span> Each atomic operation in <code>QR64</code> (modular addition, XOR, bit rotation) is invertible, so <code>QR64</code> is a bijection on (&Zopf;<sub>2<sup>64</sup></sub>)<sup>4</sup>. In each of &mu;<sub><i>R</i></sub>, &mu;<sub><i>C</i></sub>, &mu;<sub><i>B</i></sub>, and &mu;<sub><i>K</i></sub>, the 16 quarter-rounds act on 16 pairwise disjoint 4-tuples partitioning all 64 state words:
+  (i) &mu;<sub><i>R</i></sub> partitions each row by column parity {0,2,4,6} &cup; {1,3,5,7};
+  (ii) &mu;<sub><i>C</i></sub> partitions each column by row parity {0,2,4,6} &cup; {1,3,5,7};
+  (iii) &mu;<sub><i>B</i></sub> maps (<i>d</i>, <i>j</i>) &rarr; (<i>j</i>, (<i>d</i>+<i>j</i>) mod 8) for <i>j</i> &isin; {0..3} and {4..7}, a bijection on &Zopf;<sub>8</sub>&times;&Zopf;<sub>8</sub>;
+  (iv) &mu;<sub><i>K</i></sub> maps (<i>k</i>, <i>j</i>) &rarr; (2<i>j</i>, (<i>k</i>+<i>j</i>) mod 8) on even rows and (2<i>j</i>+1, (<i>k</i>+4+<i>j</i>) mod 8) on odd rows, likewise a bijection on &Zopf;<sub>8</sub>&times;&Zopf;<sub>8</sub>.
+  Combined with Theorem 1 (&chi;<sub><i>t</i></sub> bijective) and constant XOR (&iota;<sub><i>t</i></sub> bijective), every round <i>F</i><sub><i>t</i></sub> and hence &Pi;<sub><i>R</i></sub> = <i>F</i><sub><i>R</i>&minus;1</sub> &#x2218; &hellip; &#x2218; <i>F</i><sub>0</sub> is bijective. <span class="qed">&#9633;</span>
+</div>
+
+<div class="env">
+  <span class="env-title">Theorem 3 (Exact Single-Round Full Word Diffusion).</span>
+  <span class="env-italic">Under word-level dependency tracking (where any non-zero difference entering a <code>QR64</code> activates all 4 output words), any single active input word <i>S</i>[<i>r</i><sub>0</sub>, <i>c</i><sub>0</sub>] activates exactly 4, 16, 32, and 64 words after sub-layers &mu;<sub><i>R</i></sub>, &mu;<sub><i>C</i></sub>, &mu;<sub><i>B</i></sub>, and &mu;<sub><i>K</i></sub> respectively. Hence &Pi;<sub>1</sub> achieves 100% full-state word diffusion in a single round.</span>
+</div>
+<div class="proof">
+  <span class="proof-head">Proof.</span> Let <i>p</i><sub><i>r</i></sub> = <i>r</i><sub>0</sub> mod 2 and <i>p</i><sub><i>c</i></sub> = <i>c</i><sub>0</sub> mod 2.
+  (1) After &mu;<sub><i>R</i></sub>, the active set is <i>A</i><sub>1</sub> = {(<i>r</i><sub>0</sub>, <i>c</i>) : <i>c</i> &equiv; <i>p</i><sub><i>c</i></sub> (mod 2)}, of size |<i>A</i><sub>1</sub>| = 4.
+  (2) After &mu;<sub><i>C</i></sub>, each active word in <i>A</i><sub>1</sub> activates its entire column parity class, yielding <i>A</i><sub>2</sub> = {(<i>r</i>, <i>c</i>) : <i>r</i> &equiv; <i>p</i><sub><i>r</i></sub>, <i>c</i> &equiv; <i>p</i><sub><i>c</i></sub> (mod 2)}, of size |<i>A</i><sub>2</sub>| = 4&times;4 = 16.
+  (3) In &mu;<sub><i>B</i></sub>, each diagonal tuple <i>D</i><sub><i>d</i>,0</sub> = {(<i>j</i>, (<i>d</i>+<i>j</i>) mod 8) : <i>j</i> = 0..3} visits rows of both parities, and contains words with <i>c</i> &minus; <i>r</i> &equiv; <i>d</i> (mod 8). A tuple hits <i>A</i><sub>2</sub> iff <i>d</i> &equiv; <i>p</i><sub><i>c</i></sub> &minus; <i>p</i><sub><i>r</i></sub> (mod 2), which holds for exactly 4 of the 8 values of <i>d</i>, across both upper (<i>j</i> = 0..3) and lower (<i>j</i> = 4..7) halves. Each active diagonal activates 4 words, giving |<i>A</i><sub>3</sub>| = 8&times;4 = 32 words satisfying <i>c</i> &minus; <i>r</i> &equiv; <i>p</i><sub><i>c</i></sub> &minus; <i>p</i><sub><i>r</i></sub> (mod 2).
+  (4) In &mu;<sub><i>K</i></sub>, each knight tuple steps by (+2, +1) on the torus, so along a single tuple the invariant <i>c</i> &minus; <i>r</i> advances by +1 &minus; 2 &equiv; &minus;1 (mod 2) at every step. Thus <em>every</em> one of the 16 knight tuples contains 2 words from <i>A</i><sub>3</sub> and 2 words from its complement, activating all 16 tuples and therefore all 16&times;4 = 64 words of the state. <span class="qed">&#9633;</span>
+</div>
+
+<h2>4. Reduced-Round Cryptanalysis</h2>
+<p>To calibrate the security margin of CAISSA-4096 (8-round fast mode and 12-round default mode), we analyze deterministic sub-round distinguishers, full-round avalanche, higher-order/integral distinguishers, and algebraic degree growth.</p>
+
+<p><strong>Structural Sub-Layer Partitions.</strong> Two sub-layers preserve clean internal row partitions when viewed in isolation: in <code>L3</code> (&mu;<sub><i>B</i></sub>), the upper half (rows {0,1,2,3}) and lower half (rows {4,5,6,7}) do not mix with each other; in <code>L4</code> (&mu;<sub><i>K</i></sub>), even rows ({0,2,4,6}) and odd rows ({1,3,5,7}) do not mix with each other. Full-state coupling relies on composing &mu;<sub><i>R</i></sub>, &mu;<sub><i>C</i></sub>, &mu;<sub><i>B</i></sub>, and &mu;<sub><i>K</i></sub> together with row-rotated &chi;<sub><i>t</i></sub> across rounds.</p>
+
+<h3>4.1 Sub-Round Truncated Differential Distinguishers (0.25&ndash;0.75 Rounds)</h3>
+<p>Theorem 3 immediately yields deterministic (probability 1) truncated differential distinguishers on sub-round instances of &Pi;<sub>1</sub>: any input difference confined to a single word <i>S</i>[<i>r</i><sub>0</sub>, <i>c</i><sub>0</sub>] produces exactly 60 zero-difference words after 0.25 rounds (&mu;<sub><i>R</i></sub>), 48 zero-difference words after 0.50 rounds (&mu;<sub><i>C</i></sub> &#x2218; &mu;<sub><i>R</i></sub>), and 32 zero-difference words (all positions with <i>c</i> &minus; <i>r</i> &#8802; <i>c</i><sub>0</sub> &minus; <i>r</i><sub>0</sub> mod 2) after 0.75 rounds (&mu;<sub><i>B</i></sub> &#x2218; &mu;<sub><i>C</i></sub> &#x2218; &mu;<sub><i>R</i></sub>). At 1.0 round (after &mu;<sub><i>K</i></sub> and &chi;<sub>0</sub>), all 64 words become active with near-ideal Hamming weight.</p>
+
+<table>
+  <caption>Table 1: Measured sub-layer and multi-round diffusion of CAISSA-4096 (single-bit input difference; sub-layers tested exhaustively over all 64 words; rounds 1&ndash;4 over 200 random trials each). Ideal 4096-bit avalanche is 2048.0 bits (50.00%, &sigma; = 32.00).</caption>
+  <thead>
+    <tr>
+      <th>Stage / Rounds</th>
+      <th class="num">Min Active Words</th>
+      <th class="num">Mean Flipped Bits</th>
+      <th class="num">Avalanche %</th>
+      <th class="num">Std Dev (&sigma;)</th>
+      <th class="num">Min / Max Bits</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>0.25 r (&mu;<sub><i>R</i></sub>)</td><td class="num">4 / 64</td><td class="num">30.4</td><td class="num">0.74%</td><td class="num">&mdash;</td><td class="num">7 / &mdash;</td></tr>
+    <tr><td>0.50 r (&mu;<sub><i>C</i></sub>&#x2218;&mu;<sub><i>R</i></sub>)</td><td class="num">16 / 64</td><td class="num">276.3</td><td class="num">6.75%</td><td class="num">&mdash;</td><td class="num">98 / &mdash;</td></tr>
+    <tr><td>0.75 r (&mu;<sub><i>B</i></sub>&#x2218;&mu;<sub><i>C</i></sub>&#x2218;&mu;<sub><i>R</i></sub>)</td><td class="num">32 / 64</td><td class="num">966.3</td><td class="num">23.59%</td><td class="num">&mdash;</td><td class="num">700 / &mdash;</td></tr>
+    <tr><td>0.90 r (&mu;<sub><i>K</i></sub>&#x2218;&hellip;&#x2218;&mu;<sub><i>R</i></sub>)</td><td class="num">64 / 64</td><td class="num">2042.6</td><td class="num">49.87%</td><td class="num">&mdash;</td><td class="num">1956 / &mdash;</td></tr>
+    <tr><td>1.00 r (Full Round 1)</td><td class="num">64 / 64</td><td class="num">2045.4</td><td class="num">49.94%</td><td class="num">30.33</td><td class="num">1967 / 2124</td></tr>
+    <tr><td>2 Rounds</td><td class="num">64 / 64</td><td class="num">2045.4</td><td class="num">49.94%</td><td class="num">29.67</td><td class="num">1970 / 2127</td></tr>
+    <tr><td>3 Rounds</td><td class="num">64 / 64</td><td class="num">2048.9</td><td class="num">50.02%</td><td class="num">32.63</td><td class="num">1961 / 2124</td></tr>
+    <tr><td>4 Rounds</td><td class="num">64 / 64</td><td class="num">2048.5</td><td class="num">50.01%</td><td class="num">33.38</td><td class="num">1958 / 2137</td></tr>
+  </tbody>
+</table>
+
+<h3>4.2 Differential, Linear, Integral, and Algebraic Degree Analysis</h3>
+<p><strong>Quarter-Round Differential Activity &amp; &chi;<sub>5+3</sub> Slice Count.</strong> Over 1,400 single-bit perturbations across <code>QR64(33, 25, 17, 11)</code>, the minimum single-bit output Hamming weight is 7 bits (mean 27.90 / 256). By Lipmaa&ndash;Moriai [9], each 64-bit modular addition with active bit difference at position <i>i</i> &lt; 63 incurs differential probability &le; 2<sup>&minus;1</sup> per active non-MSB bit. A single round of &Pi;<sub><i>R</i></sub> applies 64 quarter-rounds (256 modular additions) plus 8 rows &times; 64 bit positions = <strong>512</strong> parallel bit-sliced &chi;<sub>5+3</sub> evaluations (512 &chi;<sub>5</sub> and 512 &chi;<sub>3</sub> slices, each with DP<sub>max</sub> = LP<sub>max</sub> = 2<sup>&minus;2</sup> by Theorem 1). While single-bit perturbations reach 64/64 active words within 1 round, we emphasize that this empirical diffusion measurement does <em>not</em> constitute a formal lower bound on multi-round differential or linear trail weights, because multi-word input differences can partially cancel across ARX and &chi; layers.</p>
+<p><strong>Integral / Higher-Order Differential Tests.</strong> Evaluating a 2<sup>8</sup>-byte integral set (all 256 values of the least-significant byte of <i>S</i>[0] with remaining 4088 bits fixed) yields <strong>0 / 64</strong> zero-sum words after 1 round (XOR-sum Hamming weight 2044 / 4096) and <strong>0 / 64</strong> zero-sum words after 2 rounds (XOR-sum Hamming weight 1995 / 4096). Because each 64-bit modular addition carries algebraic degree up to 64 and each &chi;<sub>5+3</sub> layer multiplies algebraic degree by 2 across 8 rotated rows, algebraic degree grows rapidly in early rounds; however, formal bit-based division-property propagation over the 4096-bit state has not yet been modeled.</p>
+<p><strong>Open Cryptanalytic Gaps &amp; Reduced-Round Challenge.</strong> We explicitly document the open analysis gaps that remain prior to high-assurance standalone deployment: (1) automated MILP/SAT/CP differential and linear trail search over the 4096-bit ARX+&chi;<sub>5+3</sub> state; (2) rotational-XOR (RX) cryptanalysis accounting for &iota;<sub><i>t</i></sub> constant-period and repeated <code>key[j mod 4]</code> loading in CTR mode; (3) bit-based division-property and zero-sum distinguishers exploiting the <code>L3</code> upper/lower and <code>L4</code> even/odd sub-layer splits; and (4) boomerang and slide/invariant-subspace analysis for <i>R</i> &gt; 12. We invite third-party cryptanalysts to target 2- to 6-round reduced instances of &Pi;<sub><i>R</i></sub>.</p>
+
+<h2>5. Mode-Level Security Analysis of CAISSA-4096-SIV</h2>
+<p>We strictly separate the <strong>4096-bit internal state width</strong> from the <strong>claimed 256-bit security level</strong>. In the ideal permutation model where &Pi;<sub><i>R</i></sub> is modeled as a uniformly random permutation on {0,1}<sup>4096</sup>:</p>
+
+<div class="env">
+  <span class="env-title">Theorem 4 (Indifferentiability and Two-Stage SIV-then-EtM Security).</span>
+  <span class="env-italic">Model &Pi;<sub><i>R</i></sub> as a random permutation on {0,1}<sup>4096</sup>, and assume the master key <i>K</i> is not reused with standalone <code>caissa4096_aead_encrypt</code>. Let <i>q</i><sub>&pi;</sub> be the number of offline permutation queries, &sigma; the total number of 256-byte message blocks processed online, <i>q</i><sub>enc</sub> the number of encryption queries, and <i>q</i><sub>dec</sub> the number of decryption attempts. Then:</span>
+  <ol style="margin:4pt 0 2pt 16pt; font-style:italic;">
+    <li><code>CAISSA4096-Hash</code> (rate <i>r</i> = 2048, capacity <i>c</i> = 2048) is indifferentiable from a random oracle up to advantage O((<i>q</i><sub>&pi;</sub> + &sigma;)<sup>2</sup> / 2<sup>2048</sup>).</li>
+    <li><code>CAISSA4096-MAC</code> with a uniform 256-bit key <i>K</i> is a PRF with advantage bounded by O(<i>q</i><sub>&pi;</sub> / 2<sup>256</sup> + (<i>q</i><sub>&pi;</sub> + &sigma;)<sup>2</sup> / 2<sup>2048</sup>), and forgery probability per verification attempt is bounded by 2<sup>&minus;256</sup> + &epsilon;<sub>PRF</sub>.</li>
+    <li><code>CAISSA4096-SIV</code> (two-stage <code>SIV-then-EtM</code> with 48-byte overhead <i>S</i>(16) &#8741; <i>T</i>(32)) achieves nonce-misuse-resistant confidentiality (IND-CPA under arbitrary user-nonce reuse, leaking only exact equality of repeated (<i>N</i>, <i>A</i>, <i>P</i>) tuples) up to advantage O(<i>q</i><sub>&pi;</sub> / 2<sup>256</sup> + <i>q</i><sub>enc</sub><sup>2</sup> / 2<sup>128</sup> + (<i>q</i><sub>&pi;</sub> + &sigma;)<sup>2</sup> / 2<sup>2048</sup>), and ciphertext integrity (INT-CTXT) up to advantage O(<i>q</i><sub>&pi;</sub> / 2<sup>256</sup> + <i>q</i><sub>dec</sub> / 2<sup>256</sup> + (<i>q</i><sub>&pi;</sub> + &sigma;)<sup>2</sup> / 2<sup>2048</sup>).</li>
+  </ol>
+</div>
+<div class="proof">
+  <span class="proof-head">Proof Sketch.</span>
+  (1) Follows directly from Bertoni et al. [1, Theorem 1] for a sponge with injective <code>pad10*1</code> padding and capacity <i>c</i> = 2048.
+  (2) Each of the 4 sponge lanes initializes with distinct lane index <i>l</i> &isin; {0..3} and 256-bit key <i>K</i>; absent a key guess (probability &le; <i>q</i><sub>&pi;</sub> / 2<sup>256</sup>) or a 2048-bit capacity collision across lanes or the Merkle root reduction (probability O((<i>q</i><sub>&pi;</sub> + &sigma;)<sup>2</sup> / 2<sup>2048</sup>)), the final capacity-keyed permutation output <i>T</i> &isin; {0,1}<sup>256</sup> is indistinguishable from uniform.
+  (3) Stage 1 derives the 128-bit synthetic nonce <i>S</i> = <code>MAC(K_mac^(1), N, A, P)</code>[0..127], which is pseudorandom for distinct (<i>N</i>, <i>A</i>, <i>P</i>) tuples up to the birthday collision bound <i>q</i><sub>enc</sub><sup>2</sup> / 2<sup>128</sup>. Stage 2 re-derives independent subkeys (<i>K</i><sub>enc</sub><sup>(2)</sup>, <i>K</i><sub>mac</sub><sup>(2)</sup>) from (<i>K</i>, <i>S</i>) and applies Encrypt-then-MAC (Davies&ndash;Meyer CTR encryption followed by 256-bit <code>MAC(K_mac^(2), S, A, C)</code>). By standard EtM composition and Rogaway&ndash;Shrimpton [10], this yields nonce-misuse-resistant IND-CPA privacy and 256-bit INT-CTXT authenticity. Note honestly that because decryption verifies only the EtM tag <i>T</i> (without re-computing <i>S</i> from (<i>N</i>, <i>A</i>, <i>P</i>)), this mode is a Synthetic-Nonce EtM scheme rather than a strict deterministic-IV verifier on decrypt; an adversary holding a valid ciphertext cannot forge a new valid (<i>S</i>, <i>A</i>, <i>C</i>, <i>T</i>) tuple without breaking the 256-bit EtM MAC. <span class="qed">&#9633;</span>
+</div>
+
+<p><strong>Security Claim Summary.</strong> CAISSA-4096-SIV claims 256-bit key security and 256-bit tag authenticity for up to 2<sup>48</sup> encryption queries per key (keeping the 128-bit synthetic-nonce collision probability below 2<sup>&minus;32</sup>). We do not claim post-quantum immunity against Grover's 2<sup>128</sup> key-search speedup; for post-quantum margin, the 256-bit key already provides 128-bit Grover security.</p>
+
+<h2>6. Implementation, Reference Vector, and Verification</h2>
+<p>The reference implementation is written in freestanding C99 (zero external dependencies, no lookup tables, constant-time 32-byte tag verification, and compiler-barrier stack zeroization) with scalar, AVX2 (4-lane SIMD + in-register 4&times;4 transpose), ARM NEON, and 36 KB freestanding WebAssembly targets (including the freestanding RFC 9106 Argon2id implementation). Bit-for-bit equivalence across scalar C99, AVX2, and WASM is verified in CI alongside AddressSanitizer, UndefinedBehaviorSanitizer, Valgrind constant-time taint checks, and 500,000 libFuzzer executions with zero findings. As secondary implementation sanity checks (not security proofs), the keystream passes TestU01 BigCrush (106 tests), Dieharder (114/114), NIST SP 800-22 Rev.1a (15/15), and PractRand v0.95 to 1 TB with 0 anomalies.</p>
+
+<div class="tv-box">
+<strong>Reference Test Vector &mdash; &Pi;<sub>12</sub>(0<sup>4096</sup>) (first 8 of 64 little-endian 64-bit output words):</strong><br>
+s[0] = 0x93f75b049ea4359b &nbsp;&nbsp;&nbsp;&nbsp; s[1] = 0x1748589a43310c09<br>
+s[2] = 0x74c63eb53bd78851 &nbsp;&nbsp;&nbsp;&nbsp; s[3] = 0xd97ad97fa9976afa<br>
+s[4] = 0x98e5bb3aaddf6e91 &nbsp;&nbsp;&nbsp;&nbsp; s[5] = 0x121efb1e5f167dd3<br>
+s[6] = 0x634bf7fac792bec0 &nbsp;&nbsp;&nbsp;&nbsp; s[7] = 0x992ce8ed9db1ecbd
+</div>
+
+<h2>7. Conclusion</h2>
+<p>We presented a self-contained specification, structural bijectivity and diffusion proofs, reduced-round cryptanalysis, and ideal-permutation MRAE security bounds for CAISSA-4096 and CAISSA-4096-SIV. Full 64-word diffusion is achieved in a single round, and the 2048-bit sponge capacity eliminates internal state-collision bottlenecks. Independent third-party cryptanalysis on 2&ndash;6 reduced rounds remains essential before deployment in high-assurance standalone applications; for production systems requiring immediate conservative assurance, hybrid composition with NIST AES-256-GCM is recommended.</p>
+
+<h2>References</h2>
+<ol class="refs">
+  <li>G. Bertoni, J. Daemen, M. Peeters, and G. Van Assche, &ldquo;On the Indifferentiability of the Sponge Construction,&rdquo; <em>EUROCRYPT 2008</em>, LNCS 4965, pp. 181&ndash;197, Springer, 2008.</li>
+  <li>G. Bertoni, J. Daemen, M. Peeters, and G. Van Assche, &ldquo;The Keccak Reference,&rdquo; Version 3.0, 2011; NIST FIPS PUB 202 (SHA-3 Standard), 2015.</li>
+  <li>C. Dobraunig, M. Eichlseder, F. Mendel, and M. Schl&auml;ffer, &ldquo;Ascon v1.2: Lightweight Authenticated Encryption and Hashing,&rdquo; <em>Journal of Cryptology</em>, 34(3):33, 2021.</li>
+  <li>D. J. Bernstein, S. K&ouml;lbl, S. Lucks, P. M. C. Massolino, F. Mendel, K. Nawaz, T. Schneider, P. Schwabe, F.-X. Standaert, Y. Todo, and B. Viguier, &ldquo;Gimli: A Cross-Platform Permutation,&rdquo; <em>CHES 2017</em>, LNCS 10529, pp. 299&ndash;320, 2017.</li>
+  <li>J. Daemen, S. Hoffert, G. Van Assche, and R. Van Keer, &ldquo;The Design of Xoodoo and Xoofff,&rdquo; <em>IACR Trans. Symmetric Cryptol.</em>, 2018(4):1&ndash;38, 2018.</li>
+  <li>D. J. Bernstein, &ldquo;ChaCha, a Variant of Salsa20,&rdquo; <em>Workshop Record of SASC 2008</em>, 2008.</li>
+  <li>J.-P. Aumasson, S. Neves, Z. Wilcox-O&rsquo;Hearn, and C. Winnerlein, &ldquo;BLAKE2: Simpler, Smaller, Fast as MD5,&rdquo; <em>ACNS 2013</em>, LNCS 7954, pp. 119&ndash;135, 2013.</li>
+  <li>J. Daemen, &ldquo;Cipher and Hash Function Design: Strategies Based on Linear and Differential Cryptanalysis,&rdquo; PhD Thesis, KU Leuven, 1995.</li>
+  <li>H. Lipmaa and S. Moriai, &ldquo;Efficient Algorithms for Computing Differential Properties of Addition,&rdquo; <em>FSE 2001</em>, LNCS 2355, pp. 336&ndash;350, Springer, 2001.</li>
+  <li>P. Rogaway and T. Shrimpton, &ldquo;A Provable-Security Treatment of the Key-Wrap Problem,&rdquo; <em>EUROCRYPT 2006</em>, LNCS 4004, pp. 373&ndash;390, Springer, 2006.</li>
+</ol>
+
+</body>
+</html>

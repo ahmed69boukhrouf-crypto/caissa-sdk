@@ -32,7 +32,7 @@
 
 ### 1.6 4-Lane Keyed Merkle-Sponge MAC & Two-Stage SIV-then-EtM Mode
 - **Why Two-Stage `SIV-then-EtM` (`CAISSA-SIV`)?** Accidental nonce reuse (VM snapshots, container restarts, poor RNGs) catastrophically breaks standard `AES-GCM` and `ChaCha20-Poly1305`. `CAISSA-SIV` uses a two-stage Synthetic-Nonce Encrypt-then-MAC construction (`48`-byte overhead: `syn_nonce16 || tag32`): Stage 1 derives a 128-bit synthetic nonce `syn_nonce16 = MAC(key, user_nonce, aad, plaintext)` to prevent keystream reuse; Stage 2 encrypts under `(key, syn_nonce16)` and computes a 256-bit EtM authentication tag `tag32` over `(syn_nonce16, aad, ciphertext)`. Decryption verifies `tag32` in constant time before decrypting and does not re-derive or re-verify `syn_nonce16` against the recovered plaintext.
-- **Key Separation Requirement:** Do **not** reuse the same 32-byte master key between standard `caissa4096_aead_encrypt` and `caissa4096_siv_encrypt` (matching `API.md` and `CAISSA_ePrint_v2.2.html`).
+- **Key Separation Requirement:** Do **not** reuse the same 32-byte master key between standard `caissa4096_aead_encrypt` and `caissa4096_siv_encrypt` (matching `API.md` and [audit/spec/CAISSA_ePrint_v2.2.html](audit/spec/CAISSA_ePrint_v2.2.html)).
 - **Why 4-lane Merkle-Sponge with distinct domain separators?** Allows 4-lane `AVX2` (`1024 B/perm`) while keeping bit-for-bit identity on `ARM64`, `WASM`, and `Scalar`, with per-lane index `lane[l][35] = l` and domain constant `0xCA155A409603ULL` preventing cross-lane swap forgeries.
 
 ---

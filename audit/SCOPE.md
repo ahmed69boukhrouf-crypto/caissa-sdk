@@ -1,7 +1,8 @@
 # Audit Scope — CAISSA SDK v4.0.0
 
 **Project:** CAISSA-2048 / CAISSA-4096 / CAISSA-512 (original toroidal ARX–chi permutations)  
-**Audited commit:** `743ac764acfd838783f31f20e9e264ffb3a2c98a` (`caissa-sdk` main, 2026-12-31)  
+**Core freeze baseline:** `743ac764acfd838783f31f20e9e264ffb3a2c98a` (`caissa-sdk` `main`, 2026-12-31)  
+**Current `main` HEAD:** `fbe4888` (all 7 frozen core files byte-identical to `743ac76`, verified via `git diff 743ac76..fbe4888`; no third-party audit has been performed yet)  
 **License:** AGPL-3.0-only + commercial dual license  
 **Author:** Ahmed Boukhrouf (independent researcher, Morocco) — `ahmed69boukhrouf@gmail.com`
 
@@ -60,7 +61,7 @@ implementation flaw under the threat model below.
   with provenance attestations).
 - Reduced-round cryptanalysis scripts (`phase2_*.py`, `sat_active_bounds.py`, `z3_*.py`) and the
   open 2–6 round challenge (`CRYPTANALYSIS_CHALLENGE.md`, `challenge_reduced_rounds.c`).
-- Spec: `CAISSA_ePrint_v2.2.pdf` (SHA-256 in `ARTIFACT_MANIFEST.md`), Zenodo DOI
+- Spec: [audit/spec/CAISSA_ePrint_v2.2.pdf](spec/CAISSA_ePrint_v2.2.pdf) and [audit/spec/CAISSA_ePrint_v2.2.html](spec/CAISSA_ePrint_v2.2.html) (SHA-256 in `ARTIFACT_MANIFEST.md`), Zenodo DOI
   `10.5281/zenodo.25724626`, IACR ePrint submission pending.
 
 ## 6. Deliverables Requested

@@ -4,6 +4,7 @@
 Fails (exit 1) on stale claims, version drift, missing files, non-English text, malformed vectors.
 No third-party dependencies; run in CI and locally: python3 scripts/check_docs.py
 """
+import hashlib
 import json
 import os
 import re
@@ -35,10 +36,19 @@ required = [
     "test_vectors.json", "verify_test_vectors.mjs", "gen_test_vectors.mjs", "scripts/check_docs.py",
     "audit/README.md", "audit/SCOPE.md", "audit/ARTIFACT_MANIFEST.md", "audit/VENDORS_AND_OUTREACH.md",
     "audit/GRANT_DRAFT.md", "audit/REMEDIATION_CRITERIA.md",
+    "audit/spec/CAISSA_ePrint_v2.2.pdf", "audit/spec/CAISSA_ePrint_v2.2.html",
 ]
 for rel in required:
     if not os.path.exists(os.path.join(ROOT, rel)):
         err(f"missing required file: {rel}")
+
+# 1b. Canonical v2.2 spec PDF SHA-256 verification
+spec_pdf = os.path.join(ROOT, "audit/spec/CAISSA_ePrint_v2.2.pdf")
+expected_spec_sha = "71d7b0318d61e58c74bc4effe3fe0b48f26c00620a41b3f69474c55a0958e126"
+if os.path.exists(spec_pdf):
+    actual_spec_sha = hashlib.sha256(open(spec_pdf, "rb").read()).hexdigest()
+    if actual_spec_sha != expected_spec_sha:
+        err(f"audit/spec/CAISSA_ePrint_v2.2.pdf SHA-256 mismatch: {actual_spec_sha} != {expected_spec_sha}")
 
 # 2. Version single source of truth
 versions = {}
@@ -85,7 +95,7 @@ for dirpath, dirnames, filenames in os.walk(ROOT):
 
 for path in text_files:
     rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
-    if rel in ("scripts/check_docs.py", "test_vectors.json"):
+    if rel in ("scripts/check_docs.py", "test_vectors.json", "audit/spec/CAISSA_ePrint_v2.2.html"):
         continue
     try:
         content = open(path, encoding="utf-8").read()
