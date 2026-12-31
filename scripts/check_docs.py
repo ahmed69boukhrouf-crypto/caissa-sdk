@@ -32,7 +32,9 @@ required = [
     "README.md", "DATA_ROOM.md", "API.md", "SECURITY.md", "PRICING.md", "DESIGN_RATIONALE.md",
     "MODE_PROOFS.md", "CRYPTANALYSIS_CHALLENGE.md", "LICENSE", "AGENTS.md",
     "package.json", "Cargo.toml", "pyproject.toml",
-    "test_vectors.json", "verify_test_vectors.mjs", "gen_test_vectors.mjs",
+    "test_vectors.json", "verify_test_vectors.mjs", "gen_test_vectors.mjs", "scripts/check_docs.py",
+    "audit/README.md", "audit/SCOPE.md", "audit/ARTIFACT_MANIFEST.md", "audit/VENDORS_AND_OUTREACH.md",
+    "audit/GRANT_DRAFT.md", "audit/REMEDIATION_CRITERIA.md",
 ]
 for rel in required:
     if not os.path.exists(os.path.join(ROOT, rel)):

@@ -32,6 +32,7 @@ Pure Core: Zero AES • Zero SHA-256 • Zero S-Box Lookup Tables • Zero Exter
 - **Live Interactive Browser Sandbox & KAT Verifier:** https://ahmed69boukhrouf-crypto.github.io/caissa-2048/
 - **API Reference & Contributor Guide:** [API.md](API.md) &bull; [CONTRIBUTING.md](CONTRIBUTING.md)
 - **Enterprise Data Room & Due Diligence:** [DATA_ROOM.md](DATA_ROOM.md) &bull; [PRICING.md](PRICING.md)
+- **Independent Audit Readiness Pack (scope, hashes, vendors, grant draft):** [audit/README.md](audit/README.md)
 - **Open Reduced-Round Cryptanalysis Challenge:** [CRYPTANALYSIS_CHALLENGE.md](CRYPTANALYSIS_CHALLENGE.md)
 - **Commercial Licensing / Full IP Acquisition (`Escrow.com`):** `ahmed69boukhrouf@gmail.com`
 
