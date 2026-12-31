@@ -16,12 +16,13 @@
 | Attribute | Status |
 |---|---|
 | **Author & Sole Rights Holder** | Ahmed Boukhrouf (independent researcher, Morocco) |
-| **External Crypto Dependencies** | **ZERO** — no AES, SHA-2, SHA-3, Argon2, Blake2b, ChaCha20, or borrowed S-boxes |
+| **External Crypto Dependencies (Pure SDK Core)** | **ZERO** — no imported AES, SHA-2, SHA-3, Blake2b, ChaCha20, or borrowed S-boxes; Argon2id is an original freestanding RFC 9106 implementation |
+| **Bundled Third-Party Component (Vault PWA only)** | `@noble/post-quantum` (MIT License, © Paul Miller) for NIST FIPS 203 ML-KEM-768 in `ml_kem768.mjs` (SHA-256 `8f9a505a…a87e53d9`). Not original CAISSA code; pure SDK core does not depend on it. |
 | **Round Constants** | Original prime-root NUMS values $\lfloor \operatorname{frac}(\sqrt{p_k}) \cdot 2^w \rfloor$ for the 48 primes $p_k \ge 101$ |
 | **ARX Rotation Quadruples** | Original `(17, 13, 9, 5)` (32-bit) and `(33, 25, 17, 11)` (64-bit) |
 | **Non-Linear Layer** | Original odd-split bijective $\chi_{5+3}$ (zero lookup tables, branch-free) |
 | **AI Tooling Disclosure** | Transparently disclosed across public posts (`AI-assisted` for documentation, CI automation, and code scaffolding; core design, parameters, verification decisions, and IP ownership remain the author's) |
-| **Patent Encumbrances** | None declared; no third-party patented algorithms or copyleft code imported |
+| **Patent Encumbrances** | None declared; no third-party patented algorithms or copyleft code imported (bundled `@noble/post-quantum` is MIT-licensed and its notice is preserved in-file) |
 
 ---
 

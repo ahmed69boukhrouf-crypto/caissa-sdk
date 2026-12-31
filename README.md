@@ -1,7 +1,8 @@
 # CAISSA-2048, CAISSA-4096 & CAISSA-512 SDK (`v4.0.0`)
 
 **100% Original Toroidal ARX–$\chi$ Permutations (`CAISSA-4096` / `CAISSA-2048` / `CAISSA-512`) + Freestanding RFC 9106 Argon2id + Signed 3-OS `caissa-cli`**  
-Pure Core: Zero AES • Zero SHA-256 • Zero S-Box Lookup Tables • Zero External Dependencies • Built-in Freestanding RFC 9106 Argon2id KDF
+Pure Core: Zero AES • Zero SHA-256 • Zero S-Box Lookup Tables • Zero External Dependencies* • Built-in Freestanding RFC 9106 Argon2id KDF  
+*(Pure SDK core only. The optional CAISSA Vault PWA bundles the MIT-licensed `@noble/post-quantum` ML-KEM-768 module for its FIPS 203 post-quantum hybrid; see `DATA_ROOM.md`.)
 
 [![CI](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/verify.yml/badge.svg)](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/verify.yml)
 [![Public Audit](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/public-audit.yml/badge.svg)](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/public-audit.yml)
@@ -71,6 +72,8 @@ Pure Core: Zero AES • Zero SHA-256 • Zero S-Box Lookup Tables • Zero Exter
 npm install caissa-2048    # Zero-dep JS + 36 KB CAISSA-4096 SIV/Argon2id WASM
 cargo install caissa-2048  # Rust no_std reference CLI & KAT verifier
 ```
+
+**Public Test Vectors:** [`test_vectors.json`](test_vectors.json) (CAISSA-2048 hash, CAISSA-4096 hash/SIV, Argon2id) — verify with `node verify_test_vectors.mjs <path/to/caissa4096_siv.wasm>`; regenerate with `node gen_test_vectors.mjs <path/to/caissa4096_siv.wasm>`.
 
 ## Quick Start (Verify Zenodo KATs in 5 Seconds)
 

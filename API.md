@@ -50,7 +50,7 @@ const plaintextOrNull = caissa.sivDecrypt(key32, syntheticNonce, ciphertext, tag
 
 - Freestanding WASM exports (`caissa4096_wasm.c`) also include zero-escape in-WASM passphrase SIV (`caissa_wasm_pass_siv_encrypt` / `caissa_wasm_pass_siv_decrypt`), zeroizing derived 32-byte keys inside WASM linear memory before returning.
 
-**Public test vectors:** [`test_vectors.json`](test_vectors.json) contains deterministic CAISSA-2048 hash, CAISSA-4096 hash/SIV, and Argon2id vectors with matching wire formats. Regenerate with `node gen_test_vectors.mjs <path/to/caissa4096_siv.wasm>`.
+**Public test vectors:** [`test_vectors.json`](test_vectors.json) contains deterministic CAISSA-2048 hash, CAISSA-4096 hash/SIV, and Argon2id vectors with matching wire formats. Verify with `node verify_test_vectors.mjs <path/to/caissa4096_siv.wasm>` (standalone, does not generate vectors); regenerate with `node gen_test_vectors.mjs <path/to/caissa4096_siv.wasm>`.
 
 ---
 
