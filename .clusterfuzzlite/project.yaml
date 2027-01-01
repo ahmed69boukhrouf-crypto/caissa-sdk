@@ -1,0 +1,7 @@
+language: c
+main_repo: "https://github.com/ahmed69boukhrouf-crypto/caissa-sdk.git"
+fuzzing_engines:
+  - libfuzzer
+sanitizers:
+  - address
+  - undefined
