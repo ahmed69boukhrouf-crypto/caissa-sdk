@@ -205,7 +205,7 @@ def verify_bijection():
     rng = random.Random(0xCA155A4096)  # NOSONAR - deterministic non-cryptographic PRNG seed for reproducible bijection test
     for rounds in (1, 2, 4, 8, 12):
         for _ in range(5):
-            s = [rng.getrandbits(64) for _ in range(64)]
+            s = [rng.getrandbits(64) for _ in range(64)]  # NOSONAR - deterministic non-cryptographic test state
             c = permute(s, rounds)
             p = inv_permute(c, rounds)
             assert p == s, f"Bijection failed for rounds={rounds}"
