@@ -130,18 +130,29 @@ static int run_dudect_target(const char *name, bench_fn_t fn, size_t samples_per
 #define MAX_SAMPLES 4000u
 
 static uint8_t g_keys_fixed[32];
+static uint8_t g_keys_fixed_samples[MAX_SAMPLES][32];
 static uint8_t g_keys_rand[MAX_SAMPLES][32];
 static uint8_t g_buf_fixed[512];
+static uint8_t g_buf_fixed_samples[MAX_SAMPLES][512];
 static uint8_t g_buf_rand[MAX_SAMPLES][512];
 static uint8_t g_nonce[16];
 static uint8_t g_aad[16];
 
-static void target_siv_encrypt(int cls, size_t idx, volatile uint8_t *sink) {
+static void target_siv_encrypt_key(int cls, size_t idx, volatile uint8_t *sink) {
     uint8_t buf[256];
     uint8_t syn[16], tag[32];
-    const uint8_t *key = (cls == 0) ? g_keys_fixed : g_keys_rand[idx];
-    const uint8_t *src = (cls == 0) ? g_buf_fixed : g_buf_rand[idx];
+    const uint8_t *key = (cls == 0) ? g_keys_fixed_samples[idx] : g_keys_rand[idx];
+    memcpy(buf, g_buf_fixed_samples[idx], sizeof(buf));
+    caissa4096_siv_strict_encrypt(key, g_nonce, g_aad, sizeof(g_aad), buf, sizeof(buf), syn, tag);
+    *sink ^= tag[0] ^ syn[0];
+}
+
+static void target_siv_encrypt_plaintext(int cls, size_t idx, volatile uint8_t *sink) {
+    uint8_t buf[256];
+    uint8_t syn[16], tag[32];
+    const uint8_t *src = (cls == 0) ? g_buf_fixed_samples[idx] : g_buf_rand[idx];
     memcpy(buf, src, sizeof(buf));
+    const uint8_t *key = g_keys_fixed_samples[idx];
     caissa4096_siv_strict_encrypt(key, g_nonce, g_aad, sizeof(g_aad), buf, sizeof(buf), syn, tag);
     *sink ^= tag[0] ^ syn[0];
 }
@@ -164,8 +175,8 @@ static void target_siv_decrypt_tag_ct(int cls, size_t idx, volatile uint8_t *sin
 static void target_caissa512_aead(int cls, size_t idx, volatile uint8_t *sink) {
     uint8_t buf[512];
     uint8_t tag[32];
-    const uint8_t *key = (cls == 0) ? g_keys_fixed : g_keys_rand[idx];
-    const uint8_t *src = (cls == 0) ? g_buf_fixed : g_buf_rand[idx];
+    const uint8_t *key = (cls == 0) ? g_keys_fixed_samples[idx] : g_keys_rand[idx];
+    const uint8_t *src = (cls == 0) ? g_buf_fixed_samples[idx] : g_buf_rand[idx];
     memcpy(buf, src, sizeof(buf));
     caissa512_duplex8x_encrypt_r(key, g_nonce, g_aad, sizeof(g_aad), buf, sizeof(buf), tag, CAISSA512_ROUNDS);
     *sink ^= tag[0];
@@ -175,7 +186,7 @@ static uint64_t g_argon_ws[64u * 128u]; /* 64 KiB workspace */
 
 static void target_argon2id(int cls, size_t idx, volatile uint8_t *sink) {
     uint8_t out[32];
-    const uint8_t *pw = (cls == 0) ? g_keys_fixed : g_keys_rand[idx];
+    const uint8_t *pw = (cls == 0) ? g_keys_fixed_samples[idx] : g_keys_rand[idx];
     (void)caissa_argon2id_raw(pw, 32u, g_nonce, sizeof(g_nonce), NULL, 0, NULL, 0,
                               1u, 64u, 1u, out, sizeof(out), g_argon_ws, sizeof(g_argon_ws));
     *sink ^= out[0];
@@ -188,7 +199,9 @@ int main(void) {
     fill_rand(g_nonce, sizeof(g_nonce));
     fill_rand(g_aad, sizeof(g_aad));
     for (size_t i = 0; i < MAX_SAMPLES; i++) {
+        memcpy(g_keys_fixed_samples[i], g_keys_fixed, sizeof(g_keys_fixed));
         fill_rand(g_keys_rand[i], 32u);
+        memcpy(g_buf_fixed_samples[i], g_buf_fixed, sizeof(g_buf_fixed));
         fill_rand(g_buf_rand[i], 512u);
     }
 
@@ -206,15 +219,16 @@ int main(void) {
     printf("All inputs pre-generated outside timer. Threshold: cropped |t| < 10.0 on CI VMs.\n\n");
 
     int fails = 0;
-    fails += run_dudect_target("CAISSA-4096 Strict SIV Encrypt (fixed vs rand)", target_siv_encrypt,        MAX_SAMPLES, 10.0);
-    fails += run_dudect_target("CAISSA-4096 SIV Tag CT (bad byte 0 vs byte 31)", target_siv_decrypt_tag_ct, MAX_SAMPLES, 10.0);
-    fails += run_dudect_target("CAISSA-512 8x Duplex AEAD (fixed vs rand)",      target_caissa512_aead,     MAX_SAMPLES, 10.0);
-    fails += run_dudect_target("Freestanding RFC 9106 Argon2id (m=64KiB)",        target_argon2id,           800u,        10.0);
+    fails += run_dudect_target("CAISSA-4096 Strict SIV Encrypt (key only)",      target_siv_encrypt_key,        MAX_SAMPLES, 10.0);
+    fails += run_dudect_target("CAISSA-4096 Strict SIV Encrypt (plaintext only)", target_siv_encrypt_plaintext, MAX_SAMPLES, 10.0);
+    fails += run_dudect_target("CAISSA-4096 SIV Tag CT (bad byte 0 vs byte 31)",  target_siv_decrypt_tag_ct,    MAX_SAMPLES, 10.0);
+    fails += run_dudect_target("CAISSA-512 8x Duplex AEAD (fixed vs rand)",       target_caissa512_aead,        MAX_SAMPLES, 10.0);
+    fails += run_dudect_target("Freestanding RFC 9106 Argon2id (m=64KiB)",         target_argon2id,              800u,        10.0);
 
     if (fails > 0) {
         fprintf(stderr, "\n[FAIL] %d target(s) exceeded cropped Welch's |t| threshold\n", fails);
         return 1;
     }
-    printf("\n[OK] All 4 targets passed statistical constant-time Welch's t-test.\n");
+    printf("\n[OK] All 5 targets passed statistical constant-time Welch's t-test.\n");
     return 0;
 }
