@@ -45,12 +45,17 @@ int main(void) {
                 size_t sz = sizes[si];
                 uint8_t *a = (uint8_t *)calloc(sz + 1, 1);
                 uint8_t *b = (uint8_t *)calloc(sz + 1, 1);
+                if (!a || !b) {
+                    free(a); free(b);
+                    return 1;
+                }
                 for (size_t i = 0; i < sz; i++) a[i] = b[i] = (uint8_t)((i * 73 + ci) & 0xFF);
                 caissa4096_xor_parallel(a, sz, k, n, ctrs[ci], rounds_set[ri], 0);
                 xor_ref_scalar(b, sz, k, n, ctrs[ci], rounds_set[ri]);
                 if (sz && memcmp(a, b, sz) != 0) {
                     fprintf(stderr, "[FAIL] SIMD != Scalar (ctr=%llu, r=%d, sz=%zu)\n",
                             (unsigned long long)ctrs[ci], rounds_set[ri], sz);
+                    free(a); free(b);
                     return 1;
                 }
                 free(a); free(b);

@@ -7,6 +7,7 @@ Zero dependencies (pure SVG). All numbers come verbatim from bench_vs_openssl.c 
 import re
 import sys
 from html import escape
+from pathlib import Path
 
 SELECT = [
     ("OpenSSL AES-256-CTR (1-core, HW)", "OpenSSL AES-256-CTR (AES-NI hardware)", "#64748b"),
@@ -27,7 +28,10 @@ SELECT = [
 
 
 def main():
-    text = open(sys.argv[1], encoding="utf-8", errors="ignore").read()
+    input_path = Path(sys.argv[1]).resolve(strict=True)
+    if not input_path.is_file():
+        sys.exit("Expected a regular file path")
+    text = input_path.read_text(encoding="utf-8", errors="ignore")  # NOSONAR - local CLI chart generator reads caller-supplied benchmark log
     run_id = sys.argv[2] if len(sys.argv) > 2 else ""
     cpu = sys.argv[3] if len(sys.argv) > 3 else ""
     vals = {}

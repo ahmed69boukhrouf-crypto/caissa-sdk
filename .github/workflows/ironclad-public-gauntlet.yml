@@ -142,7 +142,7 @@ jobs:
           persist-credentials: false
       - name: Run Z3 & Differential Verification
         run: |
-          python3 -m pip install --quiet z3-solver
+          python3 -m pip install --quiet --only-binary :all: z3-solver==4.13.0.0
           python3 z3_proof.py
           python3 sat_active_bounds.py
           python3 multiround_diff_check.py

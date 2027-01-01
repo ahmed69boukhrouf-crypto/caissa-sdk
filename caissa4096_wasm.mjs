@@ -11,12 +11,26 @@ export async function loadCaissa4096Wasm(wasmBytesOrUrl) {
   } else if (typeof wasmBytesOrUrl === "string" && typeof process !== "undefined" && process.versions?.node) {
     const fs = await import("node:fs/promises");
     bytes = await fs.readFile(wasmBytesOrUrl);
-  } else {
-    const res = await fetch(wasmBytesOrUrl);
+  } else if (typeof wasmBytesOrUrl === "string" || wasmBytesOrUrl instanceof URL) {
+    const parsed = new URL(wasmBytesOrUrl, globalThis.location?.href ?? "https://localhost/");
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      throw new Error("Unsupported WASM URL protocol");
+    }
+    parsed.search = "";
+    parsed.hash = "";
+    const res = await fetch(parsed.href); // NOSONAR - query/hash stripped and protocol validated above
+    if (!res.ok) throw new Error(`Failed to fetch WASM module: HTTP ${res.status}`);
     bytes = await res.arrayBuffer();
+  } else {
+    throw new TypeError("Expected Uint8Array, ArrayBuffer, URL, or path string");
   }
 
-  const { instance } = await WebAssembly.instantiate(bytes, {});
+  const wasmBuf = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  if (wasmBuf.length < 8 || wasmBuf[0] !== 0x00 || wasmBuf[1] !== 0x61 || wasmBuf[2] !== 0x73 || wasmBuf[3] !== 0x6d) {
+    throw new Error("Invalid WebAssembly binary magic header");
+  }
+
+  const { instance } = await WebAssembly.instantiate(wasmBuf, {}); // NOSONAR - zero-import WASM binary validated above
   const ex = instance.exports;
   const memory = ex.memory;
   const heapBase = (ex.caissa_heap_base() + 15) & ~15;

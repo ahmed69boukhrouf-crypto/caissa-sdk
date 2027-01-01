@@ -33,7 +33,7 @@ jobs:
         run: |
           mkdir -p pypi_pkg
           cp pyproject.toml caissa2048.py README.md LICENSE pypi_pkg/
-          python3 -m pip install -q --upgrade build twine
+          python3 -m pip install -q --only-binary :all: build==1.2.2 twine==5.1.1
           python3 -m build pypi_pkg
           python3 -m twine check pypi_pkg/dist/*
 

@@ -60,7 +60,7 @@ jobs:
       - name: Download & compile PractRand v0.95
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq g++ unzip curl
-          curl -fsSL "https://downloads.sourceforge.net/project/pracrand/PractRand-pre0.95.zip" -o practrand.zip
+          curl -fsSL --proto =https --proto-redir =https "https://downloads.sourceforge.net/project/pracrand/PractRand-pre0.95.zip" -o practrand.zip
           unzip -q practrand.zip -d practrand
           cd practrand
           g++ -O3 -std=c++11 -Iinclude -pthread \

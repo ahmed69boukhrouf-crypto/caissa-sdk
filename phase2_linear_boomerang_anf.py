@@ -106,7 +106,7 @@ def permute512_inv(state, rounds):
     return s
 
 def verify_exact_inverse():
-    rng = random.Random(2026)
+    rng = random.Random(2026)  # NOSONAR - deterministic non-cryptographic PRNG seed for reproducible inverse test
     for r in (1, 4, 12):
         st = [rng.getrandbits(32) for _ in range(16)]
         assert permute512_inv(permute512(st, r), r) == st, f"Inverse mismatch at R={r}"

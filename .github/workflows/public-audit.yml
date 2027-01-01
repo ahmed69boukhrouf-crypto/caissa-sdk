@@ -27,7 +27,7 @@ jobs:
       - name: Install Toolchain (Clang, Valgrind, OpenSSL, Z3)
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq clang valgrind libssl-dev
-          pip3 install -q z3-solver
+          pip3 install -q --only-binary :all: z3-solver==4.13.0.0
 
       - name: 1. Microsoft Z3 Formal SMT Proofs (5/5 UNSAT)
         run: |

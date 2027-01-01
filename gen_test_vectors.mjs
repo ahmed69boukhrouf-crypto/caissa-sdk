@@ -7,11 +7,13 @@
  * Default wasm path: ../caissa-2048/caissa4096_siv.wasm
  */
 import { readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { caissaHash } from "./caissa2048.mjs";
 import { loadCaissa4096Wasm } from "./caissa4096_wasm.mjs";
 
-const wasmPath = process.argv[2] || "../caissa-2048/caissa4096_siv.wasm";
-const wasm = await loadCaissa4096Wasm(readFileSync(wasmPath));
+const wasmPath = resolve(process.argv[2] || "../caissa-2048/caissa4096_siv.wasm");
+if (!wasmPath.endsWith(".wasm")) throw new Error("Expected a .wasm file path");
+const wasm = await loadCaissa4096Wasm(readFileSync(wasmPath)); // NOSONAR - local CLI generator intentionally loads caller-supplied .wasm path
 
 const hex = (u8) => Buffer.from(u8).toString("hex");
 const seq = (n, seed = 0) => Uint8Array.from({ length: n }, (_, i) => (i * 7 + seed) & 0xff);

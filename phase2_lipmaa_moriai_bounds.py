@@ -202,7 +202,7 @@ def inv_permute(state: list[int], rounds: int) -> list[int]:
 
 
 def verify_bijection():
-    rng = random.Random(0xCA155A4096)
+    rng = random.Random(0xCA155A4096)  # NOSONAR - deterministic non-cryptographic PRNG seed for reproducible bijection test
     for rounds in (1, 2, 4, 8, 12):
         for _ in range(5):
             s = [rng.getrandbits(64) for _ in range(64)]
@@ -253,7 +253,7 @@ def verify_lipmaa_moriai():
                     assert counts[dc] == expected, f"Mismatch at {(da, db, dc)}: {counts[dc]} vs {expected}"
 
     # 2. Monte Carlo verification on w = 64
-    rng = random.Random(0x5EED64)
+    rng = random.Random(0x5EED64)  # NOSONAR - deterministic non-cryptographic PRNG seed for Monte Carlo verification
     N = 100_000
     cases = [
         ("MSB+MSB->0 (wt=0)", 1 << 63, 1 << 63, 0),
@@ -268,8 +268,8 @@ def verify_lipmaa_moriai():
         wt = xdp_add_weight(da, db, dc, 64)
         hits = 0
         for _ in range(N):
-            a = rng.getrandbits(64)
-            b = rng.getrandbits(64)
+            a = rng.getrandbits(64)  # NOSONAR - non-cryptographic Monte Carlo sampling
+            b = rng.getrandbits(64)  # NOSONAR - non-cryptographic Monte Carlo sampling
             if (((a + b) ^ ((a ^ da) + (b ^ db))) & MASK64) == dc:
                 hits += 1
         emp = hits / N

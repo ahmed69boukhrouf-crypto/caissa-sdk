@@ -34,7 +34,7 @@ jobs:
         env:
           COVERITY_SCAN_TOKEN: ${{ secrets.COVERITY_SCAN_TOKEN }}
         run: |
-          wget -q https://scan.coverity.com/download/cxx/linux64 \
+          wget -q --https-only --max-redirect=0 https://scan.coverity.com/download/cxx/linux64 \
             --post-data "token=${COVERITY_SCAN_TOKEN}&project=caissa-sdk" \
             -O coverity_tool.tgz
           mkdir -p cov_tool && tar -xzf coverity_tool.tgz -C cov_tool --strip-components=1
