@@ -35,7 +35,7 @@ jobs:
           COVERITY_SCAN_TOKEN: ${{ secrets.COVERITY_SCAN_TOKEN }}
         run: |
           wget -q https://scan.coverity.com/download/cxx/linux64 \
-            --post-data "token=${COVERITY_SCAN_TOKEN}&project=ahmed69boukhrouf-crypto%2Fcaissa-sdk" \
+            --post-data "token=${COVERITY_SCAN_TOKEN}&project=caissa-sdk" \
             -O coverity_tool.tgz
           mkdir -p cov_tool && tar -xzf coverity_tool.tgz -C cov_tool --strip-components=1
           export PATH="$PWD/cov_tool/bin:$PATH"
@@ -50,4 +50,4 @@ jobs:
             --form file=@caissa-sdk-cov.tgz \
             --form version="${GITHUB_SHA::7}" \
             --form description="Automated GitHub Actions Coverity Scan" \
-            "https://scan.coverity.com/builds?project=ahmed69boukhrouf-crypto%2Fcaissa-sdk"
+            "https://scan.coverity.com/builds?project=caissa-sdk"
