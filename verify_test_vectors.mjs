@@ -16,7 +16,7 @@ if (!wasmPath.endsWith(".wasm")) throw new Error("Expected a .wasm file path");
 const vectors = JSON.parse(readFileSync(new URL("./test_vectors.json", import.meta.url), "utf8"));
 const wasm = await loadCaissa4096Wasm(readFileSync(wasmPath)); // NOSONAR - local CLI verifier intentionally loads caller-supplied .wasm path
 
-const fromHex = (h) => Uint8Array.from(h ? h.match(/../g).map((b) => parseInt(b, 16)) : []);
+const fromHex = (h) => Uint8Array.from(h ? h.match(/../g).map((b) => Number.parseInt(b, 16)) : []);
 const hex = (u8) => Buffer.from(u8).toString("hex");
 let pass = 0, fail = 0;
 const check = (name, ok, detail = "") => {
