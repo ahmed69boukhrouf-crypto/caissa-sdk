@@ -10,6 +10,10 @@ Pure Core: Zero AES • Zero SHA-256 • Zero S-Box Lookup Tables • Zero Exter
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/19097/badge)](https://www.bestpractices.dev/projects/19097)
 [![NIST SP 800-22](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/nist-sp800-22.yml/badge.svg)](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/nist-sp800-22.yml)
 [![cppcheck](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/static-analysis-cppcheck.yml/badge.svg)](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/static-analysis-cppcheck.yml)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=ahmed69boukhrouf-crypto_caissa-sdk&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=ahmed69boukhrouf-crypto_caissa-sdk)
+[![Coverity Scan Build Status](https://scan.coverity.com/projects/33460/badge.svg)](https://scan.coverity.com/projects/caissa-sdk)
+[![Google ClusterFuzzLite](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/cflite.yml/badge.svg)](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/cflite.yml)
+[![dudect Constant-Time](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/dudect-milp-ci.yml/badge.svg)](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/workflows/dudect-milp-ci.yml)
 [![DOI](https://img.shields.io/badge/Zenodo%20DOI-10.5281%2Fzenodo.25724626-blue)](https://doi.org/10.5281/zenodo.25724626)
 [![Throughput](https://img.shields.io/badge/C99%20AVX2%20(4%20vCPU%20OpenMP%208r%20CTR)-1%2C631.3%20MB%2Fs-brightgreen)](#verified-benchmarks--security-audits)
 [![TestU01 BigCrush](https://img.shields.io/badge/TestU01%20BigCrush-160%2F160%20PASSED-brightgreen)](#verified-benchmarks--security-audits)
@@ -27,7 +31,7 @@ Pure Core: Zero AES • Zero SHA-256 • Zero S-Box Lookup Tables • Zero Exter
 - **CAISSA Vault (Free 100% Offline PWA Encryptor — `CHYB4` Argon2id RFC 9106 + `CAISSA-4096 SIV` + `AES-256-GCM` & `CPUB3` NIST FIPS 203 `ML-KEM-768` + `ECDH P-256`):** https://ahmed69boukhrouf-crypto.github.io/caissa-2048/vault.html
 - **Signed Native `caissa-cli` Releases (Linux x86_64, macOS arm64, Windows x86_64 + GitHub Build Provenance Attestations):** https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/releases/tag/v4.0.0
 - **Live Interactive Locked Capsule Demo (Passphrase `CAISSA2026`):** https://ahmed69boukhrouf-crypto.github.io/caissa-2048/try-capsule.html
-- **Instant Commercial License Checkout (`$99` Indie / `$499` Startup / Team White-Label / `$2,500` Enterprise NDA Eval):** https://ko-fi.com/s/091851fd40 ([PRICING.md](PRICING.md))
+- **Offline CAISSA Vault Bundle ($19 Personal / $49 Commercial) & Licensing:** https://ko-fi.com/s/091851fd40 ([PRICING.md](PRICING.md))
 - **Official Whitepaper (Zenodo v2 DOI):** https://doi.org/10.5281/zenodo.25724626 (revised academic v2.2 submitted to IACR ePrint (ID pending) & SUPERCOP)
 - **Live Interactive Browser Sandbox & KAT Verifier:** https://ahmed69boukhrouf-crypto.github.io/caissa-2048/
 - **API Reference & Contributor Guide:** [API.md](API.md) &bull; [CONTRIBUTING.md](CONTRIBUTING.md)
@@ -47,6 +51,8 @@ Pure Core: Zero AES • Zero SHA-256 • Zero S-Box Lookup Tables • Zero Exter
 | **TestU01 1.2.3 `BigCrush`** | `CAISSA-4096` (8r, direct C AVX2) | **106 tests (160 statistics) — All passed** (`2h 06m 03s`) | **PASS** |
 | **TestU01 1.2.3 `Crush`** | `CAISSA-4096` (8r, direct C AVX2) | **144 / 144 statistics — All tests were passed** (`19m 56s`) | **PASS** |
 | **PractRand v0.95** | `CAISSA-4096` (8r) & `CAISSA-2048` | **1 TB ($2^{40}$ B), 397 tests, 0 anomalies** (`4051s`, [public run 52639153155](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/52639153155)) | **PASS** |
+| **SonarCloud + Coverity Scan + ClusterFuzzLite** | Static analysis (`8,055` LOC) + C/C++ defects + Google fuzzing | **SonarCloud `A/A/A` (`0` Bugs / `0` Vulns / `0` Hotspots / `0` Smells)** • **Coverity Scan `PASSED`** (`Build 867920`) • **Google ClusterFuzzLite (`ASan+UBSan`) `PASS`** (OSS-Fuzz PR [#16923](https://github.com/google/oss-fuzz/pull/16923)) | **PASS** |
+| **Statistical Constant-Time (`test_dudect_ct.c`)** | Welch's t-test (`dudect`, 5%–95% cropped, [run 53071518351](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/53071518351)) | **4/4 PASS (`\|t\| < 4.5`):** Argon2id `0.073` • SIV Tag CT `0.848` • SIV Encrypt `2.589` • CAISSA-512 AEAD `4.458` | **PASS** |
 | **Microsoft Z3 SMT Proofs** | `QF_BV` & `Optimize` (`z3_proof.py` + `z3_caissa512_trails.py`) | **7/7 bijectivity/fixed-point UNSAT** (`z3_proof.py` = 5 + `z3_caissa512_trails.py` = 2) + global min active ARX QRs (`2/6/8/12`) & $\chi_5$ (`R=1..4`) | **PROVEN** |
 | **C99 AEAD + Strict SIV (`caissa4096_aead.h`)** | Valgrind Secret-Taint CT + ASan + UBSan + `verify_binary_ct.py` | **0 Valgrind errors** • compiled x86-64 ELF binary CT verified (`0 div/idiv`) • RFC 5297-style `"SIV1"` + $S'$ re-verify | **0 ERRORS** |
 | **`CAISSA-512` 1T AVX-512 / AVX2 vs OpenSSL (128 MB)** | Same-CPU CI (`AMD EPYC 9V74`, [run 53030461168](https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/actions/runs/53030461168)) | **16-Lane AVX-512 CTR:** `3,482.8 MB/s` (`8r`) / `2,412.5 MB/s` (`12r`) • **Tree-Hash:** `1,507.1 MB/s` (`8r`) / `1,006.6 MB/s` (`12r`) vs OpenSSL `BLAKE2b-512` (`907.3 MB/s`) & `SHA3-256` (`480.4 MB/s`) • **1-Pass Duplex AEAD:** `1,488.7 MB/s` (`8r`) / `997.6 MB/s` (`12r`) • **C99 == Pure Rust (`caissa512.rs`)** | **VERIFIED** |
