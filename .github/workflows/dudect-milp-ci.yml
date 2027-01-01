@@ -1,0 +1,39 @@
+name: Constant-Time dudect & CAISSA-512 Multi-Round SMT Bounds
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dudect-ct:
+    name: "1. Statistical Constant-Time (dudect Welch's t-test)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Compile & Run dudect Welch's t-test
+        run: |
+          gcc -O3 -std=gnu99 -mavx2 -Wall -Wextra -Werror -Wno-unknown-pragmas \
+            test_dudect_ct.c -o test_dudect_ct -lm
+          ./test_dudect_ct
+
+  caissa512-smt-bounds:
+    name: "2. CAISSA-512 Multi-Round Z3/SMT Lower Bounds (R=1..6)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Run Z3/SMT Multi-Round Optimization (R=1..6)
+        run: |
+          python3 -m pip install --quiet --only-binary :all: z3-solver==4.13.0.0
+          python3 phase3_milp_caissa512_bounds.py
