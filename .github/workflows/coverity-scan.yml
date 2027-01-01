@@ -1,0 +1,53 @@
+name: Coverity Scan Static Analysis
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 0"
+
+permissions:
+  contents: read
+
+jobs:
+  coverity:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check Coverity token
+        id: check
+        env:
+          COVERITY_SCAN_TOKEN: ${{ secrets.COVERITY_SCAN_TOKEN }}
+        run: |
+          if [ -n "$COVERITY_SCAN_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "[INFO] COVERITY_SCAN_TOKEN secret not configured yet. Register at https://scan.coverity.com/ and add COVERITY_SCAN_TOKEN to GitHub Secrets."
+          fi
+
+      - name: Download Coverity Build Tool & Analyze
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          COVERITY_SCAN_TOKEN: ${{ secrets.COVERITY_SCAN_TOKEN }}
+        run: |
+          wget -q https://scan.coverity.com/download/cxx/linux64 \
+            --post-data "token=${COVERITY_SCAN_TOKEN}&project=ahmed69boukhrouf-crypto%2Fcaissa-sdk" \
+            -O coverity_tool.tgz
+          mkdir -p cov_tool && tar -xzf coverity_tool.tgz -C cov_tool --strip-components=1
+          export PATH="$PWD/cov_tool/bin:$PATH"
+          cov-build --dir cov-int bash -c \
+            "gcc -O3 -std=c99 -Wall -Wextra -Werror test_caissa.c -o test_caissa && \
+             gcc -O3 -std=c99 -Wall -Wextra -Werror test_argon2id_rfc9106.c -o test_argon2id && \
+             gcc -O3 -std=gnu99 -mavx2 -Wall -Wextra -Werror test_caissa512.c -o test_caissa512 && \
+             gcc -O3 -std=gnu99 -Wall -Wextra -Werror -Wno-unknown-pragmas caissa_cli.c -o caissa_cli"
+          tar czf caissa-sdk-cov.tgz cov-int
+          curl --form token="${COVERITY_SCAN_TOKEN}" \
+            --form email="ahmed69boukhrouf@gmail.com" \
+            --form file=@caissa-sdk-cov.tgz \
+            --form version="${GITHUB_SHA::7}" \
+            --form description="Automated GitHub Actions Coverity Scan" \
+            "https://scan.coverity.com/builds?project=ahmed69boukhrouf-crypto%2Fcaissa-sdk"
