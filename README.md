@@ -27,7 +27,7 @@ Pure Core: Zero AES • Zero SHA-256 • Zero S-Box Lookup Tables • Zero Exter
 - **CAISSA Vault (Free 100% Offline PWA Encryptor — `CHYB4` Argon2id RFC 9106 + `CAISSA-4096 SIV` + `AES-256-GCM` & `CPUB3` NIST FIPS 203 `ML-KEM-768` + `ECDH P-256`):** https://ahmed69boukhrouf-crypto.github.io/caissa-2048/vault.html
 - **Signed Native `caissa-cli` Releases (Linux x86_64, macOS arm64, Windows x86_64 + GitHub Build Provenance Attestations):** https://github.com/ahmed69boukhrouf-crypto/caissa-sdk/releases/tag/v4.0.0
 - **Live Interactive Locked Capsule Demo (Passphrase `CAISSA2026`):** https://ahmed69boukhrouf-crypto.github.io/caissa-2048/try-capsule.html
-- **Instant Commercial License Checkout (`$99` Indie / `$499` Startup / Team White-Label / `$2,500` Enterprise NDA Eval):** https://ko-fi.com/caissacrypto/shop ([PRICING.md](PRICING.md))
+- **Instant Commercial License Checkout (`$99` Indie / `$499` Startup / Team White-Label / `$2,500` Enterprise NDA Eval):** https://ko-fi.com/s/091851fd40 ([PRICING.md](PRICING.md))
 - **Official Whitepaper (Zenodo v2 DOI):** https://doi.org/10.5281/zenodo.25724626 (revised academic v2.2 submitted to IACR ePrint (ID pending) & SUPERCOP)
 - **Live Interactive Browser Sandbox & KAT Verifier:** https://ahmed69boukhrouf-crypto.github.io/caissa-2048/
 - **API Reference & Contributor Guide:** [API.md](API.md) &bull; [CONTRIBUTING.md](CONTRIBUTING.md)

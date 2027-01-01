@@ -1,4 +1,4 @@
-> **Instant Commercial Checkout (PayPal / Card, 0% markup):** [Indie License ($99)](https://ko-fi.com/s/d65cbc2fdf) • [Startup / Team License ($499)](https://ko-fi.com/s/3a62de7d2b) • [All Licenses](https://ko-fi.com/caissacrypto/shop)
+> **Instant Commercial Checkout (PayPal / Card, 0% markup):** [Indie License ($99)](https://ko-fi.com/s/d65cbc2fdf) • [Startup / Team License ($499)](https://ko-fi.com/s/3a62de7d2b) • [Offline Bundle / Commercial License](https://ko-fi.com/s/091851fd40)
 
 # CAISSA-2048, CAISSA-4096 & CAISSA-512 (SDK v4.0.0) — Commercial Licensing & Pricing
 
@@ -13,7 +13,7 @@
 | **Full IP Acquisition** | **`$2,900+`** (Negotiable / Escrow.com) | Full copyright assignment (source, specs, proofs, domains) via Escrow.com | Strategic buyers |
 
 ## How to Buy or Request a License
-- **Instant Self-Serve Checkout (Ko-fi):** https://ko-fi.com/caissacrypto/shop
+- **Instant Self-Serve Checkout (Ko-fi):** https://ko-fi.com/s/091851fd40
 - **Direct Inquiry / Invoice / NDA:** [`ahmed69boukhrouf@gmail.com`](mailto:ahmed69boukhrouf@gmail.com?subject=CAISSA%20Commercial%20License%20Inquiry)
 
 > **Mandatory Disclosure:** CAISSA-2048 & CAISSA-4096 have **not** yet undergone a paid third-party cryptanalytic audit. Commercial licensees should conduct an independent cryptographic review before deploying to regulated or life-safety production workloads.
@@ -21,6 +21,6 @@
 ---
 
 ## License Delivery, Anti-Chargeback & Full IP Acquisition Policy
-- **Instant Delivery:** Upon checkout via [Ko-fi](https://ko-fi.com/caissacrypto/shop), a personalized Commercial License Certificate is issued by email from `ahmed69boukhrouf@gmail.com`.
+- **Instant Delivery:** Upon checkout via [Ko-fi](https://ko-fi.com/s/091851fd40), a personalized Commercial License Certificate is issued by email from `ahmed69boukhrouf@gmail.com`.
 - **Non-Refundable & Automatic Revocation:** Commercial license grants are digital legal grants and are non-refundable once issued. Any chargeback or payment reversal **automatically revokes** the commercial license, reverting all usage immediately to `AGPL-3.0-only`.
 - **Full IP Acquisition ($2,900+ Negotiable / Escrow.com):** Full repository/IP transfer is conducted exclusively via **Escrow.com** (never via reversible peer-to-peer transfers) to protect both buyer and seller.
