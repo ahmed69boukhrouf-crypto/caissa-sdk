@@ -4,14 +4,14 @@
  * Does NOT generate vectors; checks every vector against the current reference code.
  *
  * Usage: node verify_test_vectors.mjs [path/to/caissa4096_siv.wasm]
- * Default wasm path: ../caissa-2048/caissa4096_siv.wasm
+ * Default wasm path: ./caissa4096_siv.wasm
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { caissaHash } from "./caissa2048.mjs";
 import { loadCaissa4096Wasm } from "./caissa4096_wasm.mjs";
 
-const wasmPath = resolve(process.argv[2] || "../caissa-2048/caissa4096_siv.wasm");
+const wasmPath = resolve(process.argv[2] || "./caissa4096_siv.wasm");
 if (!wasmPath.endsWith(".wasm")) throw new Error("Expected a .wasm file path");
 const vectors = JSON.parse(readFileSync(new URL("./test_vectors.json", import.meta.url), "utf8"));
 const wasm = await loadCaissa4096Wasm(readFileSync(wasmPath)); // NOSONAR - local CLI verifier intentionally loads caller-supplied .wasm path
